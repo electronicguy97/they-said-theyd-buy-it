@@ -78,4 +78,6 @@ node test.mjs
 
 ## 라이선스
 
+AI 봇들과 함께 만들었습니다.
+
 [MIT](LICENSE)입니다. 그림은 `market.js`와 `items-art.js`의 코드가 이 게임을 위해 그린 것이고, 역시 MIT입니다. 글꼴은 기기에 있는 것을 쓰고, 소리는 없습니다.

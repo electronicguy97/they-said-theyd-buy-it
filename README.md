@@ -78,4 +78,6 @@ Every text is a pair, `["English", "Korean"]`. The tests fail if one side is mis
 
 ## License
 
+The game was made with AI bots.
+
 [MIT](LICENSE). The pictures are drawn for this game by the code in `market.js` and `items-art.js`, and are under MIT too. The game uses the fonts already on your device and has no sound.
