@@ -1,0 +1,509 @@
+* { box-sizing:border-box }
+:root {
+  --ink:#30233d;
+  --ivory:#fff2cf;
+  --sun:#ffcf57;
+  --rust:#ae392c;
+  --edge:3px solid var(--ink);
+  font: 17px/1.3 "Trebuchet MS","Malgun Gothic",sans-serif;
+  color:var(--ink);
+  background:#522c34;
+}
+body,h1 { margin:0 }
+body {
+  min-height:100svh;
+  background:repeating-linear-gradient(0deg,#461f3333 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(0deg,#562934 0 4px,#965138 4px 7px,#773e36 7px 52px);
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+button {
+  font:inherit;
+  font-weight:800;
+  color:inherit;
+  cursor:pointer;
+  border:var(--edge);
+  border-radius:7px;
+  background:var(--ivory);
+  padding:10px 18px;
+  box-shadow:inset 0 -4px #ce9361,inset 0 3px #fff9e9,0 4px var(--ink);
+  touch-action:manipulation;
+}
+@media (hover:hover) {
+  button:hover { filter:brightness(1.08) }
+}
+button:active { translate:0 3px }
+button:focus-visible,#play:focus-visible { outline:4px solid #3de9ef; outline-offset:3px; z-index:4 }
+/* The stamp lands from a larger size. It must not make the page wider on a phone. */
+main { display:flex; flex-direction:column; height:100svh; overflow-x:clip }
+#unsaved { flex:none; margin:0; padding:4px 8px; font-size:14px; font-weight:bold; text-align:center; color:#ffde75; background:#33243c }
+/* The scene gives way when the panel and three long cards need the room. */
+#desk { flex:none }
+#scene { flex:0 1 auto; min-height:92px; position:relative; height:clamp(180px,min(46svh,54vw),450px); border-bottom:4px solid var(--ink); container-type:size }
+canvas { width:100%; height:100%; display:block; image-rendering:pixelated }
+#sign {
+  position:absolute;
+  top:25.4%;
+  transform:translate(-50%,-50%);
+  text-align:center;
+  font:bold 4.85cqh/1 Georgia,"Malgun Gothic",serif;
+  letter-spacing:-.04em;
+  text-shadow:0 1px #fff;
+}
+:lang(ko) #sign { font:900 5.6cqh/1 "Malgun Gothic",sans-serif }
+#board {
+  position:absolute;
+  top:60.5%;
+  transform:translate(-50%,-50%);
+  text-align:center;
+  font:900 5cqh/1 "Trebuchet MS","Malgun Gothic",sans-serif;
+  color:#a62d2c;
+}
+header {
+  position:absolute;
+  inset:14px 2.5% auto;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+#time,#collection,#language {
+  font-size:15px;
+  padding:6px 14px;
+  font-weight:800;
+  background:var(--ivory);
+  border:var(--edge);
+  border-radius:5px;
+  box-shadow:0 3px #30233d;
+}
+#time { margin-right:auto }
+#time:before {
+  content:'';
+  display:inline-block;
+  margin-right:10px;
+  width:11px;
+  height:11px;
+  background:#f9a033;
+  box-shadow:0 -3px #ab4429,0 3px #ab4429,3px 0 #ab4429,-3px 0 #ab4429;
+}
+[data-phase=night] #time:before,[data-phase=reply] #time:before,[data-phase=change] #time:before { background:#7b77bd;box-shadow:3px 2px var(--ink) }
+#collection { display:flex; align-items:center; gap:4px }
+#collection>span {
+  display:grid;
+  place-items:center;
+  font-size:14px;
+  min-width:36px;
+  height:22px;
+  border:2px dashed #b5775c;
+  color:#a62d2c;
+}
+#collection>span:first-of-type { margin-left:4px }
+#collection .inked { padding:0 3px; border:2px solid }
+#collection span span { white-space:nowrap }
+#desk {
+  max-width:1040px;
+  width:94%;
+  margin:0 auto;
+  position:relative;
+  top:-12px;
+  padding-bottom:16px;
+}
+#play {
+  min-height:159px;
+  color:var(--ink);
+  display:grid;
+  place-items:center;
+  padding:12px 24px;
+  background:#33243c;
+  border:3px solid #221c31;
+  border-radius:10px;
+  box-shadow:inset 0 0 0 3px #ae6547, inset 0 0 0 6px #61323a,0 5px #442338;
+}
+#play>div { width:100% }
+b { display:block; font-size:14px; color:#ffd47f; margin-bottom:6px; letter-spacing:.04em }
+.go { background:var(--sun); box-shadow:inset 0 -5px #df7b39,inset 0 3px #ffe996,0 4px #190f2c }
+.go:after,.choice:before,button.card:after {
+  content:'';
+  display:inline-block;
+  width:9px;
+  height:14px;
+  background:var(--rust);
+  clip-path:polygon(0 0,33% 0,33% 16%,66% 16%,66% 33%,100% 33%,100% 67%,66% 67%,66% 84%,33% 84%,33% 100%,0 100%);
+}
+.go:after { margin-left:14px }
+.stall { display:grid; grid-template-columns:repeat(3,1fr); gap:14px }
+.item {
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-content:center;
+  text-align:left;
+  padding:10px 18px 14px;
+}
+.item strong { font:bold 22px/1.2 Georgia,"Malgun Gothic",serif }
+.item>span { font-size:16px; margin-top:4px; color:#633237; grid-column:1 }
+.item:after { grid-column:2; grid-row:1/4; align-self:center; scale:1.4 }
+.item .pips { display:flex; align-items:center; gap:4px; font-size:13px }
+.pips i { width:11px; height:9px; border:2px solid #9c5a34; background:#ffe9a8 }
+.pips .on { background:var(--rust) }
+#play .query { max-width:760px; display:grid; gap:6px }
+.query b { margin:0 }
+.who { display:flex; align-items:center; justify-content:space-between }
+.who .small { padding:3px 11px }
+.choice { text-align:left; padding:10px 15px; display:flex; align-items:center; gap:12px }
+.choice:before { flex-shrink:0 }
+b+.pair { margin-top:0 }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:14px }
+.pair .num { font:bold 13px "Trebuchet MS","Malgun Gothic",sans-serif; letter-spacing:0; white-space:nowrap }
+.pair .card { min-height:98px; padding:34px 34px 12px 18px; box-shadow:0 4px #190f2c }
+.bubble small { display:block; color:#8a4a3c; font-size:14px }
+.row,.response,.ending { display:flex; align-items:center; justify-content:center; gap:12px }
+.decide { display:grid; grid-template-columns:1fr 330px; align-items:center; gap:16px }
+.decide>div { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:12px }
+.decide b { margin:0; font:bold 24px/1.2 Georgia,"Malgun Gothic",serif; text-align:center; letter-spacing:0 }
+.row { align-items:stretch }
+.row button { flex:1; justify-content:center }
+.response .row button { flex-basis:auto }
+.response button,.ending button { flex-shrink:0 }
+.bubble {
+  background:#fff6da;
+  border-radius:6px;
+  padding:14px 22px;
+  font-weight:700;
+  font-size:20px;
+  flex:1;
+  position:relative;
+}
+.bubble b { color:#a73b32 }
+.bubble:before {
+  content:'';
+  position:absolute;
+  top:-10px;
+  left:62%;
+  border-bottom:12px solid #fff6da;
+  border-right:14px solid transparent;
+}
+.bubble:has(.hole):before { left:25% }
+.hole,.scrap,.gold {
+  clip-path:polygon(0 0,100% 0,98% 10%,100% 20%,98% 30%,100% 40%,98% 50%,100% 60%,98% 70%,100% 80%,98% 90%,100% 100%,0 100%,2% 90%,0 80%,2% 70%,0 60%,2% 50%,0 40%,2% 30%,0 20%,2% 10%);
+}
+.hole {
+  display:inline-block;
+  vertical-align:middle;
+  width:80%;
+  height:32px;
+  margin-right:5px;
+  background:#33243c;
+  box-shadow:inset 0 4px #1d182b;
+}
+.slip { border-top:4px dashed #d78861; border-radius:0 }
+.slip:before { display:none }
+.minor,.small { background:#462642; color:#fff1c9; border:2px solid #dd9566; box-shadow:0 3px #301f37 }
+.small { padding:6px 11px; font-size:14px }
+.go.small { background:var(--sun); color:var(--ink); border-color:var(--ink) }
+.go.small:after { width:7px; height:11px; margin-left:8px }
+#rail { display:flex; align-items:center; gap:12px; min-height:58px; color:#fff0c4; text-shadow:1px 2px #301b31; padding:6px 0 }
+#rail strong { margin-right:auto; flex-shrink:0 }
+#rail span { font-size:15px; font-weight:bold; text-align:center }
+#rail button { flex-shrink:0 }
+#hand { display:grid; grid-template-columns:repeat(3,1fr); gap:16px }
+/* An answered card flies over the Next button and back. A tap must go through it. */
+[data-phase=reply] #hand { pointer-events:none }
+.card,.empty {
+  min-height:136px;
+  position:relative;
+  border:var(--edge);
+  border-radius:6px;
+  padding:16px 18px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:8px;
+  text-align:left;
+  font-weight:700;
+  box-shadow:0 5px var(--ink);
+}
+.empty {
+  border:3px dashed #b5775c;
+  background:#552d32aa;
+  align-items:center;
+  color:#dd9c72;
+  box-shadow:inset 0 4px #49293977;
+}
+.num { font:bold 15px monospace; letter-spacing:.1em }
+.empty .num { font-size:26px; opacity:.66 }
+.card .num { position:absolute; left:14px; top:10px; color:#84524a }
+.card { padding-top:36px; justify-content:flex-start }
+.card .small,.status { position:absolute; top:5px; right:11px }
+.card .small { background:#ffedbb; color:#6e3632; border-color:#984933; box-shadow:none; padding:3px 8px }
+.card .small span+span:before { content:'\00b7\00a0' }
+.fact { background:#fff5d9; border-bottom:5px solid #6db7ae }
+.fact:before {
+  content:'';
+  position:absolute;
+  left:10%;
+  bottom:-14px;
+  border-left:15px solid #6db7ae;
+  border-bottom:10px solid transparent;
+}
+.gold {
+  background:linear-gradient(135deg,#ffe998 10%,#ffcd46 10% 38%,#ffda70 38% 45%,#ffcd46 45% 82%,#ffe083 82%);
+  font:bold 20px/1.2 Georgia,"Malgun Gothic",serif;
+  color:#5d292e;
+  border:4px double #a55023;
+  border-radius:0;
+}
+.gold .words:before { content:'“' }
+.gold .words:after { content:'”' }
+button.card { padding-right:32px }
+button.card:after { position:absolute; right:13px; top:45% }
+button.gold:focus-visible { box-shadow:inset 0 0 0 6px #027081 }
+.status {
+  color:#a62d2c;
+  border:2px solid;
+  padding:1px 6px;
+  font:bold 14px "Trebuchet MS","Malgun Gothic",sans-serif;
+  transform:rotate(-4deg);
+  text-align:center;
+}
+.lock .status { color:#116456 }
+.lock { background:#d0f4cf }
+.flip .words { transform:rotate(180deg) }
+.flip { background:#ffdcc5 }
+.cut { background:#ffedae; border-top:3px dashed var(--rust); text-align:center }
+.key { position:relative; display:grid; outline:4px solid #ffc43d; outline-offset:1px; translate:0 -5px }
+.key em {
+  position:absolute;
+  z-index:1;
+  bottom:-11px;
+  right:14px;
+  padding:1px 10px;
+  font:bold 13px/1.3 "Trebuchet MS","Malgun Gothic",sans-serif;
+  color:var(--ink);
+  background:#ffc43d;
+  border-radius:5px;
+}
+.under { position:relative; display:grid; isolation:isolate }
+.under:before { content:''; position:absolute; inset:-9px 9px auto; height:40px; z-index:-1; background:#fff5d9; border:var(--edge) }
+.on-gold:before { background:#ffcd46 }
+.mark {
+  font-size:clamp(20px,2.6vw,34px);
+  font-weight:1000;
+  line-height:1.1;
+  text-align:center;
+  color:#ff896c;
+  border:6px double;
+  padding:8px 12px;
+  max-width:33%;
+  transform:rotate(-5deg);
+  flex-shrink:0;
+}
+.mark.full,.mark.piece { color:var(--sun) }
+.mark b { font-size:12px; color:#ffe3b8; margin:0 0 3px }
+.mark small { display:block; font:bold 13px/1.25 "Trebuchet MS","Malgun Gothic",sans-serif; color:#ffe3b8; margin-top:5px }
+.slots { display:flex; gap:5px; justify-content:center }
+.slots>* { min-width:.8em; min-height:1.3em; line-height:1.2; border:2px dashed #c08a4e; padding:0 4px }
+.slots .inked { border:2px solid currentcolor }
+.ending { color:#ffefc7; gap:24px }
+.ending div:nth-child(2) { flex:1 }
+.why { display:block; color:#ffba84; margin-top:6px; font-size:15px }
+.ending button { color:var(--ink) }
+.scrap,.yes,.flight {
+  display:block;
+  position:absolute;
+  top:16%;
+  pointer-events:none;
+  left:calc(50% - 25cqh);
+  width:95cqh;
+  translate:-50% 0;
+  background:var(--sun);
+  color:#662932;
+  padding:10px 16px;
+  font-weight:bold;
+  text-align:center;
+  border-bottom:3px dashed #b83332;
+  transform:rotate(-6deg);
+  z-index:2;
+}
+.yes { left:calc(50% + 38cqh); width:auto; background:var(--ivory); transform:rotate(3deg) }
+.blade {
+  position:absolute;
+  top:69%;
+  left:calc(50% + 38cqh);
+  width:27cqh;
+  translate:-50%;
+  border-bottom:2cqh solid #bcd2cb;
+  border-top:1cqh solid white;
+  opacity:0;
+}
+.entry { position:fixed; pointer-events:none; z-index:5 }
+.flight { position:fixed; top:0; left:0; translate:none; width:max-content; max-width:min(78vw,340px); pointer-events:none; background:var(--ivory) }
+.flight.gold { background:var(--sun) }
+dialog {
+  width:min(94vw,860px);
+  height:min(92svh,640px);
+  padding:16px;
+  color:#fff1c9;
+  background:#33243c;
+  border:3px solid #221c31;
+  border-radius:10px;
+  box-shadow:inset 0 0 0 3px #ae6547;
+}
+dialog[open] { display:flex; flex-direction:column; gap:12px }
+dialog::backdrop { background:#1d1428cc }
+.top button { flex-shrink:0 }
+.top { display:flex; align-items:center; justify-content:space-between; gap:10px }
+h2 { margin:0; font:bold 24px/1.2 Georgia,"Malgun Gothic",serif; color:var(--sun) }
+nav { display:flex; gap:10px }
+nav button { flex:1 }
+nav [aria-current] { background:var(--sun); color:var(--ink) }
+#page { overflow:auto; min-height:0; padding:4px; scrollbar-color:#dd9566 #2a1d33 }
+#more { flex:none; height:44px; margin:-56px 0 0; position:relative; pointer-events:none; visibility:hidden; background:linear-gradient(transparent,#33243c 70%) }
+#more.on { visibility:visible }
+#more:after { content:''; position:absolute; left:50%; bottom:2px; width:22px; height:12px; translate:-50%; background:var(--sun); clip-path:polygon(0 0,100% 0,50% 100%) }
+#page:focus-visible { outline:4px solid #3de9ef }
+#page ul,#page ol { list-style:none; margin:0; padding:0 }
+#page h3 { margin:16px 0 6px; font-size:16px; color:#ffd47f }
+#page h3:first-child { margin-top:0 }
+#page .slots { font-size:24px; font-weight:1000; color:var(--sun); gap:8px; margin:4px 0 18px }
+#page .slots>* { min-height:48px; min-width:84px; padding:6px 10px; display:grid; place-items:center }
+#page .blank { border:2px dashed #8d6a62; background:#2a1d33 }
+.stamps { display:grid; grid-template-columns:repeat(4,1fr); gap:10px }
+.stamps li { min-height:78px; padding:8px; border:4px double #ff896c; color:#ff896c; text-align:center; font-size:16px }
+.stamps small { display:block; color:#ffe3b8; font-size:13px; margin-top:4px }
+.said { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.said li { background:var(--sun); color:#5d292e; padding:9px 14px }
+.said b { color:#8c2c24; font-size:13px; margin-bottom:2px }
+.said q { font:bold 18px/1.25 Georgia,"Malgun Gothic",serif }
+.week { display:grid; grid-template-columns:repeat(3,1fr); gap:10px }
+.week b { font-size:13px; margin-bottom:4px }
+.week canvas { height:auto; border:2px solid #dd9566 }
+.week div { aspect-ratio:180/88 }
+.week small { font-size:13px; display:block; margin-top:4px }
+@media(prefers-reduced-motion:no-preference) {
+  .scrap { animation:spit 1s both }
+  .blade { animation:slice .25s .38s }
+  .yes { animation:drop .32s .55s both }
+  .slip { animation:drop .36s both }
+  .mark { animation:stamp .36s both }
+  .hole { animation:tear .38s both }
+  .returned { animation:shake .45s .6s }
+  @keyframes slice { 0%,100% {opacity:0; scale:1 0} 50% {opacity:1; scale:1 2} }
+  @keyframes spit { 0%,47% {translate:calc(-50% + 63cqh) 48cqh;scale:.1;opacity:0} 58% {opacity:1} 72% {rotate:18deg} }
+  @keyframes drop { from {margin-top:-28px;opacity:0} }
+  @keyframes stamp { from {scale:1.4;opacity:0} 84% {scale:.93} }
+  @keyframes tear { from {scale:.1 1} }
+  @keyframes shake { 25%,75% {translate:5px} 50% {translate:-5px} }
+}
+@media(max-width:1000px) {
+  .decide { grid-template-columns:1fr 170px }
+  .response .row { flex-direction:column }
+  .scrap,.yes { top:76px }
+  .decide .choice { padding:10px }
+  .card .small { right:6px; padding:3px 6px; font-size:12px }
+  .item .pips { font-size:12px; white-space:nowrap }
+}
+@media(max-width:760px) {
+  :root { font-size:15px }
+  #desk { top:-7px; width:96% }
+  header { inset:6px 2% auto;gap:5px }
+  #time,#language,#collection { font-size:12px; padding:5px 7px; border-width:2px; box-shadow:0 2px var(--ink) }
+  #time:before { display:none }
+  #collection { gap:2px }
+  #collection>span { height:16px; width:13px; min-width:0; border-width:1px }
+  #collection .inked { padding:0; border-width:1px; background:#a62d2c }
+  #collection span span { display:none }
+  #play { min-height:125px; padding:12px }
+  #play .query { gap:5px }
+  button,.choice { padding:8px 10px; gap:6px }
+  .stall { grid-template-columns:1fr; gap:10px }
+  .item { padding:9px 14px 12px }
+  .item strong { font-size:19px }
+  .item span { font-size:14px; margin-top:2px }
+  .pair { grid-template-columns:1fr; gap:8px }
+  .pair .card { min-height:0; padding:7px 28px 7px 9px; box-shadow:0 3px #190f2c }
+  [data-phase=morning] #hand { display:none }
+  [data-phase=ask] .empty,[data-phase=choose] .empty { min-height:36px }
+  .bubble { font-size:15px; padding:9px 11px }
+  .bubble b,b { font-size:12px }
+  .response,.ending,.row { gap:7px }
+  .response { flex-wrap:wrap }
+  .response .row { width:86px; flex-direction:column }
+  .response .row button { font-size:13px; padding:6px 4px }
+  .decide { grid-template-columns:1fr 88px; gap:8px }
+  .decide>div { grid-auto-flow:row; gap:6px }
+  .decide .choice { padding:7px 10px }
+  .decide b { font-size:15px }
+  .key em { bottom:-12px; font-size:12px }
+  .response .minor { max-width:28% }
+  .response .go:after { display:none }
+  #rail { min-height:45px; gap:4px; padding:6px 3px 8px }
+  #rail:has(span) strong { display:none }
+  #rail span { font-size:13px; text-align:left; margin-right:auto }
+  #hand { grid-template-columns:1fr; gap:9px }
+  .card,.empty { min-height:74px; padding:9px 12px; flex-direction:row; align-items:center }
+  .card { gap:6px; font-size:14px }
+  .card .num,.card .small,.status { position:static; flex-shrink:0 }
+  .card .num { font-size:11px }
+  .card .words { flex:1 }
+  .card .small,.status { font-size:12px; line-height:1.2; padding:5px 4px; max-width:80px }
+  .card .small span { display:block }
+  .card .small span+span:before { content:none }
+  .gold { font-size:16px }
+  .empty .num { font-size:20px }
+  .fact:before { bottom:-11px; border-bottom-width:7px }
+  .ending { display:grid; grid-template-columns:1fr auto; font-size:14px; padding:4px }
+  .ending div:nth-child(2) { grid-row:1/3; grid-column:1 }
+  .ending .mark { grid-column:2; max-width:136px; padding:3px; font-size:15px; border-width:3px }
+  .mark small { font-size:12px; line-height:1.15; margin-top:2px }
+  .ending small { font-size:12px }
+  .mark .slots { gap:3px; font-size:14px }
+  .slots>* { padding:0 2px }
+  .ending button { font-size:13px }
+  .scrap,.yes { font-size:13px; top:max(19%,44px); padding:6px 9px }
+  .scrap { left:calc(50% - 28cqh); width:100cqh; transform:rotate(-3deg) }
+  dialog { padding:12px }
+  h2 { font-size:19px }
+  nav { gap:6px }
+  nav .small { padding:8px 4px; flex:auto; font-size:13px }
+  .stamps { grid-template-columns:1fr 1fr }
+  .said { grid-template-columns:1fr }
+  #page .slots { font-size:17px }
+  #page .slots>* { min-width:60px; padding:4px }
+  .week { gap:7px }
+  .week b,.week small { font-size:12px }
+}
+@media(max-width:440px) {
+  #sign { font-size:4.9cqh }
+  #time { max-width:34% }
+  #collection { padding:5px }
+  #collection>span { width:9px; height:14px }
+  #unsaved { font-size:12px }
+  /* Narrow enough to stand beside the shop sign. */
+  [data-phase=end] #time { width:min-content; margin:0 auto -9px -3px; padding:2px 1px; font-size:10px; line-height:1.05; letter-spacing:-.02em; text-align:center; overflow-wrap:normal }
+  :lang(ko) [data-phase=end] #time { width:46px; margin-bottom:0 }
+  .row .choice { padding:9px 5px; font-size:14px }
+  :lang(ko) .row .choice { font-size:13px }
+  .choice:before { width:7px }
+  .card { padding:4px 9px }
+  #scene { height:clamp(160px,min(46svh,49vw),450px) }
+  .card,.empty { min-height:62px }
+  #hand { gap:8px }
+  #rail { min-height:38px; padding:4px 3px 6px }
+  #play { padding:10px }
+  #desk { padding-bottom:9px }
+}
+@media(max-height:670px) and (min-width:761px) {
+  #scene { height:40svh }
+  #play { min-height:130px }
+  .card,.empty { min-height:120px }
+}
+@media(max-width:340px) {
+  [data-phase=end] #scene { height:150px }
+  #unsaved:not([hidden])+#scene { min-height:70px }
+  h2 { font-size:17px }
+  #collection,#language { padding:5px 4px }
+  #collection>span { display:none }
+  .week { grid-template-columns:1fr }
+  .week li { display:grid; grid-template-columns:96px 1fr; column-gap:10px }
+  .week li>:nth-child(2) { grid-row:1/3 }
+  .week b,.week small { grid-column:2; margin:0 }
+}

@@ -1,0 +1,2961 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>They Said They'd Buy It</title>
+<style>
+* { box-sizing:border-box }
+:root {
+  --ink:#30233d;
+  --ivory:#fff2cf;
+  --sun:#ffcf57;
+  --rust:#ae392c;
+  --edge:3px solid var(--ink);
+  font: 17px/1.3 "Trebuchet MS","Malgun Gothic",sans-serif;
+  color:var(--ink);
+  background:#522c34;
+}
+body,h1 { margin:0 }
+body {
+  min-height:100svh;
+  background:repeating-linear-gradient(0deg,#461f3333 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(0deg,#562934 0 4px,#965138 4px 7px,#773e36 7px 52px);
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+button {
+  font:inherit;
+  font-weight:800;
+  color:inherit;
+  cursor:pointer;
+  border:var(--edge);
+  border-radius:7px;
+  background:var(--ivory);
+  padding:10px 18px;
+  box-shadow:inset 0 -4px #ce9361,inset 0 3px #fff9e9,0 4px var(--ink);
+  touch-action:manipulation;
+}
+@media (hover:hover) {
+  button:hover { filter:brightness(1.08) }
+}
+button:active { translate:0 3px }
+button:focus-visible,#play:focus-visible { outline:4px solid #3de9ef; outline-offset:3px; z-index:4 }
+/* The stamp lands from a larger size. It must not make the page wider on a phone. */
+main { display:flex; flex-direction:column; height:100svh; overflow-x:clip }
+#unsaved { flex:none; margin:0; padding:4px 8px; font-size:14px; font-weight:bold; text-align:center; color:#ffde75; background:#33243c }
+/* The scene gives way when the panel and three long cards need the room. */
+#desk { flex:none }
+#scene { flex:0 1 auto; min-height:92px; position:relative; height:clamp(180px,min(46svh,54vw),450px); border-bottom:4px solid var(--ink); container-type:size }
+canvas { width:100%; height:100%; display:block; image-rendering:pixelated }
+#sign {
+  position:absolute;
+  top:25.4%;
+  transform:translate(-50%,-50%);
+  text-align:center;
+  font:bold 4.85cqh/1 Georgia,"Malgun Gothic",serif;
+  letter-spacing:-.04em;
+  text-shadow:0 1px #fff;
+}
+:lang(ko) #sign { font:900 5.6cqh/1 "Malgun Gothic",sans-serif }
+#board {
+  position:absolute;
+  top:60.5%;
+  transform:translate(-50%,-50%);
+  text-align:center;
+  font:900 5cqh/1 "Trebuchet MS","Malgun Gothic",sans-serif;
+  color:#a62d2c;
+}
+header {
+  position:absolute;
+  inset:14px 2.5% auto;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+#time,#collection,#language {
+  font-size:15px;
+  padding:6px 14px;
+  font-weight:800;
+  background:var(--ivory);
+  border:var(--edge);
+  border-radius:5px;
+  box-shadow:0 3px #30233d;
+}
+#time { margin-right:auto }
+#time:before {
+  content:'';
+  display:inline-block;
+  margin-right:10px;
+  width:11px;
+  height:11px;
+  background:#f9a033;
+  box-shadow:0 -3px #ab4429,0 3px #ab4429,3px 0 #ab4429,-3px 0 #ab4429;
+}
+[data-phase=night] #time:before,[data-phase=reply] #time:before,[data-phase=change] #time:before { background:#7b77bd;box-shadow:3px 2px var(--ink) }
+#collection { display:flex; align-items:center; gap:4px }
+#collection>span {
+  display:grid;
+  place-items:center;
+  font-size:14px;
+  min-width:36px;
+  height:22px;
+  border:2px dashed #b5775c;
+  color:#a62d2c;
+}
+#collection>span:first-of-type { margin-left:4px }
+#collection .inked { padding:0 3px; border:2px solid }
+#collection span span { white-space:nowrap }
+#desk {
+  max-width:1040px;
+  width:94%;
+  margin:0 auto;
+  position:relative;
+  top:-12px;
+  padding-bottom:16px;
+}
+#play {
+  min-height:159px;
+  color:var(--ink);
+  display:grid;
+  place-items:center;
+  padding:12px 24px;
+  background:#33243c;
+  border:3px solid #221c31;
+  border-radius:10px;
+  box-shadow:inset 0 0 0 3px #ae6547, inset 0 0 0 6px #61323a,0 5px #442338;
+}
+#play>div { width:100% }
+b { display:block; font-size:14px; color:#ffd47f; margin-bottom:6px; letter-spacing:.04em }
+.go { background:var(--sun); box-shadow:inset 0 -5px #df7b39,inset 0 3px #ffe996,0 4px #190f2c }
+.go:after,.choice:before,button.card:after {
+  content:'';
+  display:inline-block;
+  width:9px;
+  height:14px;
+  background:var(--rust);
+  clip-path:polygon(0 0,33% 0,33% 16%,66% 16%,66% 33%,100% 33%,100% 67%,66% 67%,66% 84%,33% 84%,33% 100%,0 100%);
+}
+.go:after { margin-left:14px }
+.stall { display:grid; grid-template-columns:repeat(3,1fr); gap:14px }
+.item {
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-content:center;
+  text-align:left;
+  padding:10px 18px 14px;
+}
+.item strong { font:bold 22px/1.2 Georgia,"Malgun Gothic",serif }
+.item>span { font-size:16px; margin-top:4px; color:#633237; grid-column:1 }
+.item:after { grid-column:2; grid-row:1/4; align-self:center; scale:1.4 }
+.item .pips { display:flex; align-items:center; gap:4px; font-size:13px }
+.pips i { width:11px; height:9px; border:2px solid #9c5a34; background:#ffe9a8 }
+.pips .on { background:var(--rust) }
+#play .query { max-width:760px; display:grid; gap:6px }
+.query b { margin:0 }
+.who { display:flex; align-items:center; justify-content:space-between }
+.who .small { padding:3px 11px }
+.choice { text-align:left; padding:10px 15px; display:flex; align-items:center; gap:12px }
+.choice:before { flex-shrink:0 }
+b+.pair { margin-top:0 }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:14px }
+.pair .num { font:bold 13px "Trebuchet MS","Malgun Gothic",sans-serif; letter-spacing:0; white-space:nowrap }
+.pair .card { min-height:98px; padding:34px 34px 12px 18px; box-shadow:0 4px #190f2c }
+.bubble small { display:block; color:#8a4a3c; font-size:14px }
+.row,.response,.ending { display:flex; align-items:center; justify-content:center; gap:12px }
+.decide { display:grid; grid-template-columns:1fr 330px; align-items:center; gap:16px }
+.decide>div { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:12px }
+.decide b { margin:0; font:bold 24px/1.2 Georgia,"Malgun Gothic",serif; text-align:center; letter-spacing:0 }
+.row { align-items:stretch }
+.row button { flex:1; justify-content:center }
+.response .row button { flex-basis:auto }
+.response button,.ending button { flex-shrink:0 }
+.bubble {
+  background:#fff6da;
+  border-radius:6px;
+  padding:14px 22px;
+  font-weight:700;
+  font-size:20px;
+  flex:1;
+  position:relative;
+}
+.bubble b { color:#a73b32 }
+.bubble:before {
+  content:'';
+  position:absolute;
+  top:-10px;
+  left:62%;
+  border-bottom:12px solid #fff6da;
+  border-right:14px solid transparent;
+}
+.bubble:has(.hole):before { left:25% }
+.hole,.scrap,.gold {
+  clip-path:polygon(0 0,100% 0,98% 10%,100% 20%,98% 30%,100% 40%,98% 50%,100% 60%,98% 70%,100% 80%,98% 90%,100% 100%,0 100%,2% 90%,0 80%,2% 70%,0 60%,2% 50%,0 40%,2% 30%,0 20%,2% 10%);
+}
+.hole {
+  display:inline-block;
+  vertical-align:middle;
+  width:80%;
+  height:32px;
+  margin-right:5px;
+  background:#33243c;
+  box-shadow:inset 0 4px #1d182b;
+}
+.slip { border-top:4px dashed #d78861; border-radius:0 }
+.slip:before { display:none }
+.minor,.small { background:#462642; color:#fff1c9; border:2px solid #dd9566; box-shadow:0 3px #301f37 }
+.small { padding:6px 11px; font-size:14px }
+.go.small { background:var(--sun); color:var(--ink); border-color:var(--ink) }
+.go.small:after { width:7px; height:11px; margin-left:8px }
+#rail { display:flex; align-items:center; gap:12px; min-height:58px; color:#fff0c4; text-shadow:1px 2px #301b31; padding:6px 0 }
+#rail strong { margin-right:auto; flex-shrink:0 }
+#rail span { font-size:15px; font-weight:bold; text-align:center }
+#rail button { flex-shrink:0 }
+#hand { display:grid; grid-template-columns:repeat(3,1fr); gap:16px }
+/* An answered card flies over the Next button and back. A tap must go through it. */
+[data-phase=reply] #hand { pointer-events:none }
+.card,.empty {
+  min-height:136px;
+  position:relative;
+  border:var(--edge);
+  border-radius:6px;
+  padding:16px 18px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:8px;
+  text-align:left;
+  font-weight:700;
+  box-shadow:0 5px var(--ink);
+}
+.empty {
+  border:3px dashed #b5775c;
+  background:#552d32aa;
+  align-items:center;
+  color:#dd9c72;
+  box-shadow:inset 0 4px #49293977;
+}
+.num { font:bold 15px monospace; letter-spacing:.1em }
+.empty .num { font-size:26px; opacity:.66 }
+.card .num { position:absolute; left:14px; top:10px; color:#84524a }
+.card { padding-top:36px; justify-content:flex-start }
+.card .small,.status { position:absolute; top:5px; right:11px }
+.card .small { background:#ffedbb; color:#6e3632; border-color:#984933; box-shadow:none; padding:3px 8px }
+.card .small span+span:before { content:'\00b7\00a0' }
+.fact { background:#fff5d9; border-bottom:5px solid #6db7ae }
+.fact:before {
+  content:'';
+  position:absolute;
+  left:10%;
+  bottom:-14px;
+  border-left:15px solid #6db7ae;
+  border-bottom:10px solid transparent;
+}
+.gold {
+  background:linear-gradient(135deg,#ffe998 10%,#ffcd46 10% 38%,#ffda70 38% 45%,#ffcd46 45% 82%,#ffe083 82%);
+  font:bold 20px/1.2 Georgia,"Malgun Gothic",serif;
+  color:#5d292e;
+  border:4px double #a55023;
+  border-radius:0;
+}
+.gold .words:before { content:'“' }
+.gold .words:after { content:'”' }
+button.card { padding-right:32px }
+button.card:after { position:absolute; right:13px; top:45% }
+button.gold:focus-visible { box-shadow:inset 0 0 0 6px #027081 }
+.status {
+  color:#a62d2c;
+  border:2px solid;
+  padding:1px 6px;
+  font:bold 14px "Trebuchet MS","Malgun Gothic",sans-serif;
+  transform:rotate(-4deg);
+  text-align:center;
+}
+.lock .status { color:#116456 }
+.lock { background:#d0f4cf }
+.flip .words { transform:rotate(180deg) }
+.flip { background:#ffdcc5 }
+.cut { background:#ffedae; border-top:3px dashed var(--rust); text-align:center }
+.key { position:relative; display:grid; outline:4px solid #ffc43d; outline-offset:1px; translate:0 -5px }
+.key em {
+  position:absolute;
+  z-index:1;
+  bottom:-11px;
+  right:14px;
+  padding:1px 10px;
+  font:bold 13px/1.3 "Trebuchet MS","Malgun Gothic",sans-serif;
+  color:var(--ink);
+  background:#ffc43d;
+  border-radius:5px;
+}
+.under { position:relative; display:grid; isolation:isolate }
+.under:before { content:''; position:absolute; inset:-9px 9px auto; height:40px; z-index:-1; background:#fff5d9; border:var(--edge) }
+.on-gold:before { background:#ffcd46 }
+.mark {
+  font-size:clamp(20px,2.6vw,34px);
+  font-weight:1000;
+  line-height:1.1;
+  text-align:center;
+  color:#ff896c;
+  border:6px double;
+  padding:8px 12px;
+  max-width:33%;
+  transform:rotate(-5deg);
+  flex-shrink:0;
+}
+.mark.full,.mark.piece { color:var(--sun) }
+.mark b { font-size:12px; color:#ffe3b8; margin:0 0 3px }
+.mark small { display:block; font:bold 13px/1.25 "Trebuchet MS","Malgun Gothic",sans-serif; color:#ffe3b8; margin-top:5px }
+.slots { display:flex; gap:5px; justify-content:center }
+.slots>* { min-width:.8em; min-height:1.3em; line-height:1.2; border:2px dashed #c08a4e; padding:0 4px }
+.slots .inked { border:2px solid currentcolor }
+.ending { color:#ffefc7; gap:24px }
+.ending div:nth-child(2) { flex:1 }
+.why { display:block; color:#ffba84; margin-top:6px; font-size:15px }
+.ending button { color:var(--ink) }
+.scrap,.yes,.flight {
+  display:block;
+  position:absolute;
+  top:16%;
+  pointer-events:none;
+  left:calc(50% - 25cqh);
+  width:95cqh;
+  translate:-50% 0;
+  background:var(--sun);
+  color:#662932;
+  padding:10px 16px;
+  font-weight:bold;
+  text-align:center;
+  border-bottom:3px dashed #b83332;
+  transform:rotate(-6deg);
+  z-index:2;
+}
+.yes { left:calc(50% + 38cqh); width:auto; background:var(--ivory); transform:rotate(3deg) }
+.blade {
+  position:absolute;
+  top:69%;
+  left:calc(50% + 38cqh);
+  width:27cqh;
+  translate:-50%;
+  border-bottom:2cqh solid #bcd2cb;
+  border-top:1cqh solid white;
+  opacity:0;
+}
+.entry { position:fixed; pointer-events:none; z-index:5 }
+.flight { position:fixed; top:0; left:0; translate:none; width:max-content; max-width:min(78vw,340px); pointer-events:none; background:var(--ivory) }
+.flight.gold { background:var(--sun) }
+dialog {
+  width:min(94vw,860px);
+  height:min(92svh,640px);
+  padding:16px;
+  color:#fff1c9;
+  background:#33243c;
+  border:3px solid #221c31;
+  border-radius:10px;
+  box-shadow:inset 0 0 0 3px #ae6547;
+}
+dialog[open] { display:flex; flex-direction:column; gap:12px }
+dialog::backdrop { background:#1d1428cc }
+.top button { flex-shrink:0 }
+.top { display:flex; align-items:center; justify-content:space-between; gap:10px }
+h2 { margin:0; font:bold 24px/1.2 Georgia,"Malgun Gothic",serif; color:var(--sun) }
+nav { display:flex; gap:10px }
+nav button { flex:1 }
+nav [aria-current] { background:var(--sun); color:var(--ink) }
+#page { overflow:auto; min-height:0; padding:4px; scrollbar-color:#dd9566 #2a1d33 }
+#more { flex:none; height:44px; margin:-56px 0 0; position:relative; pointer-events:none; visibility:hidden; background:linear-gradient(transparent,#33243c 70%) }
+#more.on { visibility:visible }
+#more:after { content:''; position:absolute; left:50%; bottom:2px; width:22px; height:12px; translate:-50%; background:var(--sun); clip-path:polygon(0 0,100% 0,50% 100%) }
+#page:focus-visible { outline:4px solid #3de9ef }
+#page ul,#page ol { list-style:none; margin:0; padding:0 }
+#page h3 { margin:16px 0 6px; font-size:16px; color:#ffd47f }
+#page h3:first-child { margin-top:0 }
+#page .slots { font-size:24px; font-weight:1000; color:var(--sun); gap:8px; margin:4px 0 18px }
+#page .slots>* { min-height:48px; min-width:84px; padding:6px 10px; display:grid; place-items:center }
+#page .blank { border:2px dashed #8d6a62; background:#2a1d33 }
+.stamps { display:grid; grid-template-columns:repeat(4,1fr); gap:10px }
+.stamps li { min-height:78px; padding:8px; border:4px double #ff896c; color:#ff896c; text-align:center; font-size:16px }
+.stamps small { display:block; color:#ffe3b8; font-size:13px; margin-top:4px }
+.said { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.said li { background:var(--sun); color:#5d292e; padding:9px 14px }
+.said b { color:#8c2c24; font-size:13px; margin-bottom:2px }
+.said q { font:bold 18px/1.25 Georgia,"Malgun Gothic",serif }
+.week { display:grid; grid-template-columns:repeat(3,1fr); gap:10px }
+.week b { font-size:13px; margin-bottom:4px }
+.week canvas { height:auto; border:2px solid #dd9566 }
+.week div { aspect-ratio:180/88 }
+.week small { font-size:13px; display:block; margin-top:4px }
+@media(prefers-reduced-motion:no-preference) {
+  .scrap { animation:spit 1s both }
+  .blade { animation:slice .25s .38s }
+  .yes { animation:drop .32s .55s both }
+  .slip { animation:drop .36s both }
+  .mark { animation:stamp .36s both }
+  .hole { animation:tear .38s both }
+  .returned { animation:shake .45s .6s }
+  @keyframes slice { 0%,100% {opacity:0; scale:1 0} 50% {opacity:1; scale:1 2} }
+  @keyframes spit { 0%,47% {translate:calc(-50% + 63cqh) 48cqh;scale:.1;opacity:0} 58% {opacity:1} 72% {rotate:18deg} }
+  @keyframes drop { from {margin-top:-28px;opacity:0} }
+  @keyframes stamp { from {scale:1.4;opacity:0} 84% {scale:.93} }
+  @keyframes tear { from {scale:.1 1} }
+  @keyframes shake { 25%,75% {translate:5px} 50% {translate:-5px} }
+}
+@media(max-width:1000px) {
+  .decide { grid-template-columns:1fr 170px }
+  .response .row { flex-direction:column }
+  .scrap,.yes { top:76px }
+  .decide .choice { padding:10px }
+  .card .small { right:6px; padding:3px 6px; font-size:12px }
+  .item .pips { font-size:12px; white-space:nowrap }
+}
+@media(max-width:760px) {
+  :root { font-size:15px }
+  #desk { top:-7px; width:96% }
+  header { inset:6px 2% auto;gap:5px }
+  #time,#language,#collection { font-size:12px; padding:5px 7px; border-width:2px; box-shadow:0 2px var(--ink) }
+  #time:before { display:none }
+  #collection { gap:2px }
+  #collection>span { height:16px; width:13px; min-width:0; border-width:1px }
+  #collection .inked { padding:0; border-width:1px; background:#a62d2c }
+  #collection span span { display:none }
+  #play { min-height:125px; padding:12px }
+  #play .query { gap:5px }
+  button,.choice { padding:8px 10px; gap:6px }
+  .stall { grid-template-columns:1fr; gap:10px }
+  .item { padding:9px 14px 12px }
+  .item strong { font-size:19px }
+  .item span { font-size:14px; margin-top:2px }
+  .pair { grid-template-columns:1fr; gap:8px }
+  .pair .card { min-height:0; padding:7px 28px 7px 9px; box-shadow:0 3px #190f2c }
+  [data-phase=morning] #hand { display:none }
+  [data-phase=ask] .empty,[data-phase=choose] .empty { min-height:36px }
+  .bubble { font-size:15px; padding:9px 11px }
+  .bubble b,b { font-size:12px }
+  .response,.ending,.row { gap:7px }
+  .response { flex-wrap:wrap }
+  .response .row { width:86px; flex-direction:column }
+  .response .row button { font-size:13px; padding:6px 4px }
+  .decide { grid-template-columns:1fr 88px; gap:8px }
+  .decide>div { grid-auto-flow:row; gap:6px }
+  .decide .choice { padding:7px 10px }
+  .decide b { font-size:15px }
+  .key em { bottom:-12px; font-size:12px }
+  .response .minor { max-width:28% }
+  .response .go:after { display:none }
+  #rail { min-height:45px; gap:4px; padding:6px 3px 8px }
+  #rail:has(span) strong { display:none }
+  #rail span { font-size:13px; text-align:left; margin-right:auto }
+  #hand { grid-template-columns:1fr; gap:9px }
+  .card,.empty { min-height:74px; padding:9px 12px; flex-direction:row; align-items:center }
+  .card { gap:6px; font-size:14px }
+  .card .num,.card .small,.status { position:static; flex-shrink:0 }
+  .card .num { font-size:11px }
+  .card .words { flex:1 }
+  .card .small,.status { font-size:12px; line-height:1.2; padding:5px 4px; max-width:80px }
+  .card .small span { display:block }
+  .card .small span+span:before { content:none }
+  .gold { font-size:16px }
+  .empty .num { font-size:20px }
+  .fact:before { bottom:-11px; border-bottom-width:7px }
+  .ending { display:grid; grid-template-columns:1fr auto; font-size:14px; padding:4px }
+  .ending div:nth-child(2) { grid-row:1/3; grid-column:1 }
+  .ending .mark { grid-column:2; max-width:136px; padding:3px; font-size:15px; border-width:3px }
+  .mark small { font-size:12px; line-height:1.15; margin-top:2px }
+  .ending small { font-size:12px }
+  .mark .slots { gap:3px; font-size:14px }
+  .slots>* { padding:0 2px }
+  .ending button { font-size:13px }
+  .scrap,.yes { font-size:13px; top:max(19%,44px); padding:6px 9px }
+  .scrap { left:calc(50% - 28cqh); width:100cqh; transform:rotate(-3deg) }
+  dialog { padding:12px }
+  h2 { font-size:19px }
+  nav { gap:6px }
+  nav .small { padding:8px 4px; flex:auto; font-size:13px }
+  .stamps { grid-template-columns:1fr 1fr }
+  .said { grid-template-columns:1fr }
+  #page .slots { font-size:17px }
+  #page .slots>* { min-width:60px; padding:4px }
+  .week { gap:7px }
+  .week b,.week small { font-size:12px }
+}
+@media(max-width:440px) {
+  #sign { font-size:4.9cqh }
+  #time { max-width:34% }
+  #collection { padding:5px }
+  #collection>span { width:9px; height:14px }
+  #unsaved { font-size:12px }
+  /* Narrow enough to stand beside the shop sign. */
+  [data-phase=end] #time { width:min-content; margin:0 auto -9px -3px; padding:2px 1px; font-size:10px; line-height:1.05; letter-spacing:-.02em; text-align:center; overflow-wrap:normal }
+  :lang(ko) [data-phase=end] #time { width:46px; margin-bottom:0 }
+  .row .choice { padding:9px 5px; font-size:14px }
+  :lang(ko) .row .choice { font-size:13px }
+  .choice:before { width:7px }
+  .card { padding:4px 9px }
+  #scene { height:clamp(160px,min(46svh,49vw),450px) }
+  .card,.empty { min-height:62px }
+  #hand { gap:8px }
+  #rail { min-height:38px; padding:4px 3px 6px }
+  #play { padding:10px }
+  #desk { padding-bottom:9px }
+}
+@media(max-height:670px) and (min-width:761px) {
+  #scene { height:40svh }
+  #play { min-height:130px }
+  .card,.empty { min-height:120px }
+}
+@media(max-width:340px) {
+  [data-phase=end] #scene { height:150px }
+  #unsaved:not([hidden])+#scene { min-height:70px }
+  h2 { font-size:17px }
+  #collection,#language { padding:5px 4px }
+  #collection>span { display:none }
+  .week { grid-template-columns:1fr }
+  .week li { display:grid; grid-template-columns:96px 1fr; column-gap:10px }
+  .week li>:nth-child(2) { grid-row:1/3 }
+  .week b,.week small { grid-column:2; margin:0 }
+}
+</style>
+<main>
+  <p id="unsaved" role="status" hidden></p>
+  <div id="scene">
+    <canvas aria-hidden="true"></canvas>
+    <h1 id="sign"></h1>
+    <div id="board" hidden></div>
+    <header>
+      <span id="time"></span>
+      <button id="collection" data-action="book" data-value="0"></button>
+      <button id="language" data-action="language"></button>
+    </header>
+    <div id="effect"></div>
+  </div>
+  <div id="desk">
+    <div id="play" role="group" tabindex="-1" aria-live="polite"></div>
+    <section>
+      <div id="rail"></div>
+      <div id="hand"></div>
+    </section>
+  </div>
+</main>
+<dialog id="book" aria-labelledby="book-title"></dialog>
+<script>
+// Decisions and truths share the same order: shop, cart, close.
+// Topics are queue, money or goods given away and demand next month.
+const ITEMS = 6
+const badges = ['rent', 'wanted', 'refund', 'neighbor', 'saved', 'guess', 'half', 'fair']
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)]
+}
+
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; --i) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[list[i], list[j]] = [list[j], list[i]]
+  }
+  return list
+}
+
+// Everything collected across days. Lists hold numbers, so a merge is harmless.
+function emptyBook() {
+  // used: truths already dealt in an item's current lap. told: facts due their second wording.
+  // streak: days in a row with one truth. gained: the day the newest piece was won. day: the last day begun in any tab.
+  return { pieces: [], items: [], wednesdays: [], said: [], stamps: [], used: [], told: [], last: null, streak: 0, gained: 0, day: 1 }
+}
+
+// An item deals each truth once before any returns, and a missing Wednesday before a filled one.
+// Yesterday's exact pair rests, and so does a truth that came up two days in a row.
+// When nothing else is left in the lap, that rest wins and the lap waits. waits: a missing one has to rest today.
+function truths(book, item) {
+  const all = [0, 1, 2]
+  const used = all.filter(t => book.used.includes(item * 3 + t))
+  const left = all.filter(t => used.length === 3 || !used.includes(t))
+  const awake = t => book.last?.[1] !== t || book.last[0] !== item && book.streak < 2
+  const missing = t => !book.wednesdays.includes(item * 3 + t)
+  const fresh = left.filter(t => awake(t) && missing(t))
+  if (fresh.length) return { fresh: true, waits: false, from: fresh }
+  const rest = [left.filter(awake), all.filter(t => awake(t) && missing(t)), all.filter(awake)]
+  return { fresh: false, waits: left.some(missing), from: rest.find(list => list.length) }
+}
+
+// Items nobody has tried come first, then items that can still fill a Wednesday today.
+// An item whose missing Wednesday has to rest stays home if three others can come.
+function stallItems(book) {
+  const rank = i => {
+    if (!book.items.includes(i)) return 0
+    const { fresh, waits } = truths(book, i)
+    return (fresh ? 1 : waits ? 3 : 2) + (book.last?.[0] === i ? .5 : 0)
+  }
+  const ids = shuffle([...Array(ITEMS).keys()]).sort((a, b) => rank(a) - rank(b)).slice(0, 3)
+  return shuffle(ids).map(i => [i, pick(truths(book, i).from)])
+}
+
+// A deal holds all the chance in a day, so a saved day is the deal and the moves.
+function deal(day, book) {
+  const order = shuffle([0, 1, 2])
+  // Packing up is never questioned about the queue, and the first night
+  // has to ask about the first customer.
+  if (day === 1 && order[0] === 0) order.push(order.shift())
+  return {
+    day, stall: stallItems(book), order,
+    queue: Math.random() < .5, festival: Math.random() < .5,
+    hard: shuffle([0, 1, 2]).slice(0, Math.min(3, day - 1)),
+    leadingFirst: [0, 1, 2].map(() => Math.random() < .5),
+    wording: [0, 1, 2].map(() => pick([0, 1])),
+    night: shuffle([0, 1, 2]), swap: pick([0, 1]), told: book.told.slice()
+  }
+}
+
+function begin(dealt) {
+  return {
+    ...dealt, dealt, moves: [], item: null, truth: null,
+    phase: 'morning', cards: [], turn: 0, retry: false, from: null, offer: null,
+    heard: [], decision: null, changed: false, objections: [], answers: []
+  }
+}
+
+function factIndex(g, topic) {
+  return [g.queue ? 0 : 1, g.truth === 2 ? 3 : 2, g.truth === 0 ? 4 : g.festival ? 5 : 6][topic]
+}
+
+// Which of the two tellings of a fact the customer uses today.
+function secondTelling(g, topic) {
+  return g.told.includes(g.item * 7 + factIndex(g, topic))
+}
+
+// The very first question of the game can only be a leading one.
+function onlyLeading(g) {
+  return g.phase === 'ask' && g.day === 1 && !g.cards.length
+}
+
+function required(g, decision) {
+  if (decision === g.truth) return null
+  return decision === 2 || g.truth === 2 ? 1 : 2
+}
+
+function objections(g, decision) {
+  const topics = g.night.filter(topic => decision !== 2 || topic !== 0)
+  const first = g.day === 1 ? g.order[0] : topics[0]
+  const pair = [first, topics.find(topic => topic !== first)]
+  const must = required(g, decision)
+  if (must !== null && !pair.includes(must)) pair[g.day === 1 ? 1 : g.swap] = must
+  return pair
+}
+
+// Whether the fact about this topic speaks for the decision.
+function supports(g, topic, decision) {
+  return [g.queue, decision === 2 ? g.truth === 2 : g.truth !== 2,
+    decision === 0 ? g.truth === 0 : g.truth !== 0][topic]
+}
+
+function verdict(g, index) {
+  if (index === -1) return 'pass'
+  const card = g.cards[index]
+  if (card.leading) return 'cut'
+  const challenge = g.objections[g.answers.length]
+  if (g.decision === 2 && challenge === 1 && card.topic === 0 && !g.queue) return 'lock'
+  if (card.topic !== challenge) return 'return'
+  return supports(g, card.topic, g.decision) ? 'lock' : 'flip'
+}
+
+function stamp(g) {
+  if (g.decision !== g.truth) return ['rent', g.truth === 0 ? 'wanted' : 'refund', 'neighbor'][g.decision]
+  if (g.changed) return 'saved'
+  const count = g.answers.filter(a => a.result === 'lock').length
+  if (count < 2) return count ? 'half' : 'guess'
+  return g.cards.some(card => card.leading) ? 'fair' : 'piece'
+}
+
+// The card that settled a right decision or shows why it was wrong. -1 when nothing did.
+function decisive(g) {
+  // A card may have turned over against an earlier decision, so ask it about the last one.
+  const turned = g.answers.filter(a => a.result === 'flip')
+  const topic = required(g, g.decision)
+  if (topic !== null) {
+    const flipped = turned.find(a => !supports(g, g.cards[a.index].topic, g.decision))
+    if (flipped) return flipped.index
+    // Nobody could avoid the first card of the first day, so another one takes the blame or none does.
+    return [topic, 2, 0].map(t => g.order.indexOf(t)).find(i => (g.day > 1 || i) && !supports(g, g.order[i], g.decision)) ?? -1
+  }
+  if (turned.length) return turned.at(-1).index
+  // A shop or a cart is settled by next month, packing up by nobody having paid.
+  const settled = g.order.indexOf(g.truth === 2 ? 1 : 2)
+  if (!g.cards[settled].leading) return settled
+  return g.answers.findLast(a => a.result === 'lock')?.index ?? -1
+}
+
+// Every move the player can make now, as [action, value].
+function actions(g) {
+  // The first day has to reach the night with its gold card.
+  const again = g.retry || g.day === 1 ? [] : g.cards.map((_, i) => ['again', i])
+  switch (g.phase) {
+    case 'morning': return [0, 1, 2].map(i => ['item', i])
+    case 'ask': return [...(g.from ? [['back', 0]] : []), ...(onlyLeading(g) ? [1] : [0, 1]).map(i => ['ask', i]), ...again]
+    case 'heard': return [['next', 0], ...again]
+    case 'choose': return [['choose', 0], ['choose', 1]]
+    case 'dusk': return [...[0, 1, 2].map(i => ['decide', i]), ...again]
+    case 'night': return [['answer', -1], ...g.cards.flatMap((card, i) => card.used ? [] : [['answer', i]])]
+    case 'reply': return [['next', 0], ...(g.answers.at(-1).result === 'flip' ? [['change', 0]] : [])]
+    case 'change': return [0, 1, 2].filter(i => i !== g.decision).map(i => ['decide', i])
+  }
+  return []
+}
+
+function nextCustomer(g) {
+  g.offer = null
+  g.turn = g.cards.length
+  g.phase = g.turn === 3 ? 'dusk' : 'ask'
+}
+
+function advance(g, action, value = 0) {
+  g.moves.push([action, value])
+  switch (action) {
+    case 'item':
+      ;[g.item, g.truth] = g.stall[value]
+      g.queue ||= g.truth !== 2
+      g.phase = 'ask'
+      break
+    case 'again':
+      g.from = [g.phase, g.turn]
+      g.retry = true
+      g.turn = value
+      g.phase = 'ask'
+      break
+    case 'back':
+      // As if "Ask again" had never been pressed, also in the save.
+      g.moves.splice(-2)
+      ;[g.phase, g.turn] = g.from
+      g.from = null
+      g.retry = false
+      break
+    case 'ask': {
+      const card = { topic: g.order[g.turn], leading: Boolean(value) }
+      if (!card.leading && !g.heard.includes(card.topic)) g.heard.push(card.topic)
+      if (g.cards[g.turn]) g.offer = card
+      else g.cards[g.turn] = card
+      g.from = null
+      g.phase = 'heard'
+      break
+    }
+    case 'choose':
+      if (value) g.cards[g.turn] = g.offer
+      nextCustomer(g)
+      break
+    case 'next':
+      if (g.phase === 'reply') g.phase = g.answers.length === 2 ? 'end' : 'night'
+      else if (g.offer && g.offer.leading !== g.cards[g.turn].leading) g.phase = 'choose'
+      else nextCustomer(g)
+      break
+    case 'decide':
+      g.decision = value
+      if (g.phase === 'change') {
+        g.changed = true
+        g.phase = 'end'
+      } else {
+        g.objections = objections(g, value)
+        g.phase = 'night'
+      }
+      break
+    case 'answer': {
+      const result = verdict(g, value)
+      g.answers.push({ index: value, result, decision: g.decision })
+      if (result !== 'pass' && result !== 'return') g.cards[value].used = result
+      g.phase = 'reply'
+      break
+    }
+    case 'change':
+      g.phase = 'change'
+      break
+  }
+}
+
+// Write a finished day, or a line the player just put in a customer's mouth.
+function record(book, g) {
+  const add = (list, n) => { if (!list.includes(n)) list.push(n) }
+  const spoken = g.phase === 'heard' && (g.offer ?? g.cards[g.turn])
+  if (spoken?.leading) add(book.said, g.item * 6 + spoken.topic * 2 + Number(g.hard.includes(spoken.topic)))
+  if (g.phase !== 'end') return
+  const result = stamp(g)
+  add(book.items, g.item)
+  book.streak = book.last?.[1] === g.truth ? 2 : 1
+  book.last = [g.item, g.truth, g.decision]
+  const lap = book.used.filter(n => Math.floor(n / 3) === g.item)
+  if (lap.length === 3) book.used = book.used.filter(n => !lap.includes(n))
+  add(book.used, g.item * 3 + g.truth)
+  // The next customer with the same story tells it the other way, also when the card was given up.
+  for (const topic of g.heard) {
+    const fact = g.item * 7 + factIndex(g, topic)
+    book.told = book.told.includes(fact) ? book.told.filter(n => n !== fact) : [...book.told, fact]
+  }
+  if (g.decision === g.truth) add(book.wednesdays, g.item * 3 + g.decision)
+  if (result !== 'piece') add(book.stamps, badges.indexOf(result))
+  else if (!book.pieces.includes(g.decision)) {
+    book.pieces.push(g.decision)
+    book.gained = g.day
+  }
+}
+
+const collected = ['pieces', 'items', 'wednesdays', 'said', 'stamps']
+
+// Put what two tabs collected together. Everything else is taken from the first.
+function join(book, other) {
+  const joined = { ...book }
+  for (const key of collected) joined[key] = [...new Set([...book[key], ...other[key]])]
+  joined.day = Math.max(book.day, other.day)
+  return joined
+}
+
+// owed: what a tab's own copy still has to bring to the shared save, if anything.
+function pack(lang, book, g, owed) {
+  return JSON.stringify({ lang, book, dealt: g.dealt, moves: g.moves, owed })
+}
+
+// Saved text comes from outside. Keep whatever still makes sense and replay the day.
+function unpack(text) {
+  let saved
+  try { saved = JSON.parse(text) } catch { /* Not our text any more. */ }
+  const below = max => n => Number.isInteger(n) && n >= 0 && n < max
+  const list = (value, max) => Array.isArray(value) ? [...new Set(value.filter(below(max)))] : []
+  const tuple = (value, maxes) => Array.isArray(value) && value.length === maxes.length && value.every((n, i) => below(maxes[i])(n))
+  const isDay = n => Number.isSafeInteger(n) && n > 0
+  const old = saved?.book
+  const book = {
+    pieces: list(old?.pieces, 3), items: list(old?.items, ITEMS), wednesdays: list(old?.wednesdays, ITEMS * 3),
+    said: list(old?.said, ITEMS * 6), stamps: list(old?.stamps, badges.length),
+    used: list(old?.used, ITEMS * 3), told: list(old?.told, ITEMS * 7),
+    last: tuple(old?.last, [ITEMS, 3, 3]) ? old.last : null, streak: 0, gained: isDay(old?.gained) ? old.gained : 0, day: 1
+  }
+  if (book.last) book.streak = old.streak === 2 ? 2 : 1
+  const d = saved?.dealt
+  const day = isDay(d?.day) ? d.day : book.items.length ? 2 : 1
+  const perm = value => tuple(value, [3, 3, 3]) && new Set(value).size === 3
+  const flags = value => Array.isArray(value) && value.length === 3 && value.every(v => typeof v === 'boolean')
+  const sound = isDay(d?.day) && Array.isArray(d.stall) && d.stall.length === 3
+    && d.stall.every(slot => tuple(slot, [ITEMS, 3])) && new Set(d.stall.map(slot => slot[0])).size === 3
+    && perm(d.order) && (day > 1 || d.order[0] !== 0) && perm(d.night) && flags(d.leadingFirst)
+    && tuple(d.wording, [2, 2, 2]) && below(2)(d.swap) && typeof d.queue === 'boolean' && typeof d.festival === 'boolean'
+    && Array.isArray(d.told) && list(d.told, ITEMS * 7).length === d.told.length
+    && Array.isArray(d.hard) && d.hard.length === Math.min(3, day - 1) && list(d.hard, 3).length === d.hard.length
+  let g = begin(sound ? d : deal(day, book))
+  book.day = Math.max(day, isDay(old?.day) ? old.day : 1)
+  if (sound && Array.isArray(saved.moves)) for (const move of saved.moves) {
+    if (!actions(g).some(([action, value]) => action === move?.[0] && value === move[1])) {
+      g = begin(d)
+      break
+    }
+    advance(g, move[0], move[1])
+  }
+  return { lang: saved?.lang === 1 ? 1 : 0, book, g, owed: ['round', 'language', 'book'].find(what => what === saved?.owed) }
+}
+
+if (typeof module !== 'undefined') module.exports = {
+  ITEMS, badges, emptyBook, stallItems, deal, begin, factIndex, secondTelling, onlyLeading, objections, stamp, decisive, actions, advance, record, join, pack, unpack
+}
+</script>
+<script>
+// Six items. Pairs are [English, Korean]. The array position is the item number in saves.
+// questions[topic]: fact, easy leading, hard leading, second wording of the fact.
+// quotes[topic]: what the easy and hard leading questions print. Only words from the question.
+// facts: queue yes/no, paid yes/no, again yes/ends soon/only once. facts2 is the second telling,
+// and replies2 is what the machine says to it. paid is shared by both tellings.
+// challenges[decision][topic], endings[truth][decision]. duskHint is the first hint at sunset.
+const items = [
+  {
+    id: 'shadow',
+    item: ["Stand-In Shadow", "줄 대신 서 주는 그림자"],
+    pitch: ["It queues. You sit.", "본인은 앉아 계세요."],
+    questions: [
+      [
+        ["I hate lines. When did you last stand in one?", "저는 줄이 싫어서요. 마지막으로 서신 게 언제예요?"],
+        ["Don't you just hate standing in line?", "줄 서는 거 지긋지긋하시죠?"],
+        ["I just got here. There's a line everywhere this week, right?", "제가 방금 왔는데, 이번 주엔 어딜 가나 줄이죠?"],
+        ["Do you still wait in line for things?", "요새도 직접 줄을 서시나요?"]
+      ],
+      [
+        ["Do you do anything to keep your spot in line?", "줄 자리를 안 뺏기려고 하시는 게 있어요?"],
+        ["Was it a real pain, keeping your spot in line?", "줄 서서 자리 맡느라 고생 많이 하셨어요?"],
+        ["Have you ever thought ten bucks was fair for a spot in line?", "줄 자리 하나에 만 원이면 괜찮겠다 싶으셨어요?"],
+        ["When you need the bathroom, who keeps your place in line?", "줄 서다 화장실이 급하면 자리는 누가 지키죠?"]
+      ],
+      [
+        ["Is there a line you keep going back to?", "자꾸 다시 서게 되는 줄이 있어요?"],
+        ["You'll be back in line next month, right?", "다음 달에도 며칠은 줄 서실 거죠?"],
+        ["Have you ever lined up again just for the fun of it?", "줄 서는 게 재미있어서 또 서셨어요?"],
+        ["I get bored in line. Do you line up a lot?", "저는 줄 서면 지루해서요. 요즘도 또 서세요?"]
+      ]
+    ],
+    quotes: [
+      [
+        ["I just hate standing in line.", "줄 서는 거 지긋지긋해요."],
+        ["There's a line everywhere this week.", "이번 주엔 어딜 가나 줄이에요."]
+      ],
+      [
+        ["It was a real pain, keeping my spot in line.", "줄 서서 자리 맡느라 고생 많이 했어요."],
+        ["I thought ten bucks was fair for a spot in line.", "줄 자리 하나에 만 원이면 괜찮겠다 싶었어요."]
+      ],
+      [
+        ["I'll be back in line next month.", "다음 달에도 며칠은 줄 설 거예요."],
+        ["I've lined up again just for the fun of it.", "줄 서는 게 재미있어서 또 섰어요."]
+      ]
+    ],
+    facts: [
+      ["This morning. Thirty people ahead of me.", "오늘 아침이요. 앞에 서른 명쯤 있었어요."],
+      ["Spring, maybe? These days I take a number and sit down.", "봄이었나. 요즘은 번호표 받고 앉아 있어요."],
+      ["I put my nephew there. He charged me two plates of dumplings.", "조카한테 만두 두 판을 사 주고 세워 놨어요."],
+      ["I left my bag there. Nobody touched it.", "가방만 놓고 왔어요. 아무도 안 건드리던데요."],
+      ["Every Saturday. My nephew gets there before I do now.", "토요일마다요. 이제 조카가 먼저 나와 있어요."],
+      ["Three days running! The festival ends this Sunday.", "사흘 내리 갔죠. 축제는 이번 일요일까지예요."],
+      ["No. I did it once. Now I eat at home.", "아니요. 한 번 서 보고 그다음부터는 집에서 먹어요."]
+    ],
+    facts2: [
+      ["Today, at the bank. The people ahead of me were already on a first-name basis.", "오늘 은행에서요. 앞사람들끼리 벌써 말을 놨더라고요."],
+      ["No line at six a.m. Just me and the street sweeper.", "안 서요. 새벽 여섯 시엔 저랑 청소차뿐이에요."],
+      ["I bought the guy behind me a coffee to hold my spot. He moved up one.", "뒷분께 커피를 사 드리고 맡겼어요. 제 자리에 서 계시던데요."],
+      ["I left one shoe there. People stood well back.", "신발 한 짝을 벗어 놓고 갔어요. 다들 멀찍이 서던데요."],
+      ["Every payday. The guy behind me and I take turns. We do birthdays now.", "월급날마다요. 뒷분이랑 번갈아 서다가 이젠 생일도 챙겨요."],
+      ["Every morning this week. The bakery closes for good on Friday.", "이번 주는 아침마다요. 빵집이 금요일에 아예 문을 닫는대요."],
+      ["No, just once. I got to the front and forgot what I came for.", "아니요, 딱 한 번이요. 제 차례가 됐는데 뭘 사러 왔는지 잊었어요."]
+    ],
+    challenges: [
+      [
+        ["Have you ever seen anyone in a line?", "줄 서는 사람을 본 적은 있고요?"],
+        ["A whole shop? Has anyone paid a cent for a spot?", "가게까지요? 자리에 십 원이라도 쓴 사람이 있어요?"],
+        ["Will anyone still want this next month?", "다음 달에도 누가 찾을까요?"]
+      ],
+      [
+        ["Where's this line you're wheeling it to?", "수레 끌고 갈 만한 줄이 있긴 해요?"],
+        ["What makes you think a spot is worth anything?", "줄 자리가 돈이 된다고 누가 그래요?"],
+        ["If it's going to sell, why bring just one cartload?", "잘 팔릴 텐데 왜 한 수레만 떼 왔어요?"]
+      ],
+      [
+        null,
+        ["Why quit? I hear there's no way around paying.", "꼭 돈까지 써야 할 일이라던데, 접어요?"],
+        ["What if someone wants one next month?", "다음 달에 하나 달라는 사람이 오면요?"]
+      ]
+    ],
+    replies: {
+      line: ["Thirty? That's a line all right.", "서른 명이면 줄 맞네요."],
+      ticket: ["Hard to sell a seat to someone sitting down.", "앉아 있는 분한테 의자를 팔 뻔했네요."],
+      paid: ["A spot in line with a price on it. Fine, that's real.", "줄 자리에 값이 붙었네요. 이건 진짜네요."],
+      free: ["Hard to beat a bag on price.", "가방보다 싸긴 어렵겠네요."],
+      regular: ["All right. I'll put Saturdays in ink.", "토요일은 안 지워지게 볼펜으로 적어 두죠."],
+      gone: ["So much for the regulars.", "단골 명부는 필요 없겠네요."]
+    },
+    replies2: {
+      line: ["Long enough to make friends, then.", "친구가 될 만큼 길었네요."],
+      ticket: ["Two of you isn't a line. It's a date.", "둘이면 줄이 아니라 데이트죠."],
+      free: ["Beaten by a shoe.", "신발 한 짝한테 졌네요."],
+      regular: ["A shift change every payday.", "월급날마다 교대 근무네요."],
+      gone: ["I'll leave this one off next month's list.", "이분은 다음 달 예약에서 뺄게요."]
+    },
+    endings: [
+      [
+        ["There's a line outside your shop. Your shadow's in it.", "가게 앞에 줄이 생겼습니다. 사장님 그림자도 서 있습니다."],
+        ["The cart sold out. The line is still there.", "수레는 비었고, 줄은 그대로입니다."],
+        ["Next door is already booking next month.", "옆집은 벌써 다음 달 예약을 받습니다."]
+      ],
+      [
+        ["The line is gone. Your shop is full. It's all stock.", "줄은 사라졌는데, 가게는 꽉 찼습니다. 전부 재고입니다."],
+        ["The line is gone. So is everything in your cart.", "줄도 사라졌고, 수레도 다 팔려서 비었습니다."],
+        ["Next door sold out in time. Today they're feeding pigeons.", "옆집은 제때 다 팔고 오늘은 비둘기 모이를 줍니다."]
+      ],
+      [
+        ["You open at nine. The line is you.", "문을 열었습니다. 줄은 사장님 혼자 섰습니다."],
+        ["Same cart. Same stock. New blisters.", "수레도 그대로, 물건도 그대로. 물집만 새로 생겼습니다."],
+        ["Nothing happened. You still have your money.", "아무 일도 없었습니다. 돈도 그대로 있습니다."]
+      ]
+    ],
+    duskHint: ["Has anyone actually paid to hold a spot in line? Food counts.", "누가 진짜 줄 자리 때문에 뭘 내준 적이 있나요? 먹을 것도 칩니다."]
+  },
+  {
+    id: 'yawns',
+    item: ["Jar of Yawns", "하품 보관병"],
+    pitch: ["Open one. Watch it go round the room.", "뚜껑을 열면 옆 사람부터 합니다."],
+    questions: [
+      [
+        ["When do your guests usually head home?", "댁에 온 손님은 보통 몇 시에 가죠?"],
+        ["Are guests who won't leave exhausting?", "밤늦게까지 안 가는 손님, 피곤하시죠?"],
+        ["I'm in bed by ten. Isn't midnight late enough for a guest?", "저는 열 시면 자요. 자정이면 손님이 갈 시간이죠?"],
+        ["I'm always sleepy. When did your last guest leave?", "제가 잠이 많아서요. 마지막 손님은 언제 가셨어요?"]
+      ],
+      [
+        ["What do you do if a guest stays late?", "손님이 늦게까지 안 가면 어떻게 하세요?"],
+        ["Is a guest's quiet goodbye worth paying for?", "조용히 가 주는 손님이면 돈도 안 아깝죠?"],
+        ["When you stand up, should the guest get up, too?", "주인이 일어날 땐 손님도 일어나야 맞는 거죠?"],
+        ["I can't say no to people. Is there a way to get a guest to go?", "제가 거절을 못 해서요. 손님 보내는 방법이 있어요?"]
+      ],
+      [
+        ["Do you have to send guests home often?", "손님 보낼 일이 자주 있으세요?"],
+        ["Will a guest who takes a hint once always take it?", "손님은 한 번 눈치를 주면 다음부터 알아서 가죠?"],
+        ["Do guests come back every week because you spoil them?", "너무 잘해 주셔서 손님이 매주 오는 거예요?"],
+        ["Is sending a guest home a regular thing, or was it just once?", "손님을 먼저 보낸 게 몇 번쯤 되겠어요?"]
+      ]
+    ],
+    quotes: [
+      [
+        ["Guests who won't leave are exhausting.", "밤늦게까지 안 가는 손님, 피곤해요."],
+        ["Midnight is late enough for a guest.", "자정이면 손님이 갈 시간이에요."]
+      ],
+      [
+        ["A guest's quiet goodbye is worth paying for.", "조용히 가 주는 손님이면 돈도 안 아까워요."],
+        ["When I stand up, the guest should get up, too.", "주인이 일어날 땐 손님도 일어나야 맞는 거예요."]
+      ],
+      [
+        ["A guest who takes a hint once will always take it.", "손님은 한 번 눈치를 주면 다음부터 알아서 가요."],
+        ["Guests come back every week because I spoil them.", "너무 잘해 줘서 손님이 매주 와요."]
+      ]
+    ],
+    facts: [
+      ["Last night? At two he got out the photo album. My photo album.", "어젯밤에는 새벽 두 시에 앨범을 꺼내더라고요. 제 앨범을요."],
+      ["Can't remember. These days I go to their place.", "기억도 안 나요. 요즘은 제가 놀러 가거든요."],
+      ["I gave him cab fare. He lives upstairs.", "택시비를 쥐여 줬어요. 위층 사는데요."],
+      ["I turned off the lights. He left.", "불을 껐더니 가던데요."],
+      ["Every Friday. The cab just waits outside now.", "금요일마다요. 이젠 택시가 먼저 와 있어요."],
+      ["Every night this week. My cousin ships out Saturday.", "이번 주는 매일이요. 사촌이 토요일이면 배 타러 떠나요."],
+      ["Once. He hasn't been over since.", "한 번이요. 그 뒤로 안 놀러 와요."]
+    ],
+    facts2: [
+      ["Past one, last Saturday. He asked what was for breakfast.", "지난 토요일에 한 시 넘어서요. 아침은 뭐냐고 묻던데요."],
+      ["They're gone by eight. I do card tricks.", "여덟 시면 다 가요. 제가 카드 마술을 보여 주거든요."],
+      ["I gave her the lamp she kept admiring. She rushed home to plug it in.", "자꾸 예쁘다던 스탠드를 드렸어요. 켜 본다고 바로 가시던데요."],
+      ["I vacuumed right under his chair. He lifted his feet, and then he left.", "의자 밑까지 청소기를 돌렸어요. 발만 드시더니 가시던데요."],
+      ["Every Sunday. I put her coat on her while she's still talking.", "일요일마다요. 말씀하시는 동안 제가 외투를 입혀 드려요."],
+      ["I flick the porch light every night. He gets his own keys on the 30th.", "밤마다 현관 불을 깜빡여요. 30일이면 그분도 새집 열쇠를 받아요."],
+      ["Once. It was my birthday, and I'm the one who fell asleep.", "한 번이요. 제 생일이었는데, 제가 먼저 잠들었어요."]
+    ],
+    challenges: [
+      [
+        ["Is there really a guest who won't leave?", "안 가는 손님이 있기는 해요?"],
+        ["A whole shop? Has anyone paid to lose a guest?", "가게까지요? 손님 보내는 데 돈 쓴 사람이 있어요?"],
+        ["Will anyone still want this next month?", "다음 달에도 누가 찾을까요?"]
+      ],
+      [
+        ["Do guests really stay that late?", "손님이 진짜 그렇게 늦게까지 있어요?"],
+        ["Since when does it cost money to say goodnight?", "잘 가라는 말에 언제부터 돈이 들었죠?"],
+        ["If it's going to sell, why bring just one cartload?", "잘 팔릴 텐데 왜 한 수레만 떼 왔어요?"]
+      ],
+      [
+        null,
+        ["Why quit? I hear there's no way around paying.", "꼭 돈까지 써야 할 일이라던데, 접어요?"],
+        ["What if someone wants one next month?", "다음 달에 하나 달라는 사람이 오면요?"]
+      ]
+    ],
+    replies: {
+      line: ["Two a.m.? He lives there now.", "새벽 두 시면 손님이 아니라 식구네요."],
+      ticket: ["So you're the guest.", "그럼 안 가는 손님이 본인이시네요."],
+      paid: ["They paid to get their evening back. That's not just talk.", "내줄 건 내주고 저녁을 되찾았네요. 말뿐이 아니네요."],
+      free: ["You're up against a light switch.", "전등 스위치랑 싸우시게요?"],
+      regular: ["Fridays, then. I'll tell the cab.", "금요일은 기사님도 아시는 걸로 하죠."],
+      gone: ["Then there's nobody left to yawn at.", "그럼 하품할 상대가 없네요."]
+    },
+    replies2: {
+      line: ["Breakfast? He never planned to leave.", "아침을 물었으면 갈 생각이 없었네요."],
+      ticket: ["Card tricks beat my jar.", "마술이 병보다 세네요."],
+      free: ["No money down. Just feet up.", "돈은 안 들고 발만 들었네요."],
+      regular: ["Every Sunday, mid-sentence. Got it.", "일요일은 말하다 외투 입는 날이네요."],
+      gone: ["Sounds like the late nights are over.", "이제 늦게 주무실 일은 없겠네요."]
+    },
+    endings: [
+      [
+        ["The shop is full. Nobody will leave.", "가게에 손님이 가득합니다. 아무도 안 갑니다."],
+        ["The jars sold out. Nobody's guest has gone home.", "병은 다 팔렸는데, 손님들은 아직 안 갔습니다."],
+        ["Next door does live demos. The crowd is asleep.", "옆집은 시범을 보입니다. 구경꾼이 다 잡니다."]
+      ],
+      [
+        ["The guests finally went home. The yawns are staying with you.", "밤새우던 손님들은 돌아갔고, 하품만 사장님 곁에 남았습니다."],
+        ["You opened the last jar yourself. Slept like a log.", "마지막 병은 사장님이 땄습니다. 푹 주무셨습니다."],
+        ["Next door sold out and slept in.", "옆집은 다 팔고 늦잠을 잡니다."]
+      ],
+      [
+        ["A month in, the only one yawning is you.", "한 달째 사장님만 하품합니다."],
+        ["Same cart. Same stock. New blisters.", "수레도 그대로, 물건도 그대로. 물집만 새로 생겼습니다."],
+        ["Nothing happened. You still have your money.", "아무 일도 없었습니다. 돈도 그대로 있습니다."]
+      ]
+    ],
+    duskHint: ["Has anyone actually paid to get a guest out? Small change and gifts count.", "누가 진짜 손님 보내려고 뭘 내준 적이 있나요? 잔돈도 물건도 칩니다."]
+  },
+  {
+    id: 'shoes',
+    item: ["Footstep Shoes", "발소리만 나는 구두"],
+    pitch: ["Nobody's in them.", "신은 사람은 없습니다."],
+    questions: [
+      [
+        ["How many nights was your place empty last month?", "지난달에 집이 빈 날이 며칠이나 되죠?"],
+        ["Wherever you go, do you worry about the house?", "어디 가도 집 걱정부터 되세요?"],
+        ["The whole street knew your place was empty last time, right?", "지난번에 집 비웠을 때 이웃이 다 알았죠?"],
+        ["What's the longest your place has been empty?", "집이 제일 오래 비어 있던 게 며칠이에요?"]
+      ],
+      [
+        ["What do you do to the house before you go away?", "집을 비우실 땐 뭘 해 두고 나가세요?"],
+        ["Would you pay anything to make an empty house sound busy?", "빈집에 누가 있는 척해 주면 얼마든 내시겠어요?"],
+        ["Do you still feel guilty about your last house-sitter?", "지난번에 집 봐 준 분한테 아직도 미안하세요?"],
+        ["I'm nervous about burglars. How do you leave your house?", "제가 걱정이 많아서요. 집 비울 땐 어떻게 하세요?"]
+      ],
+      [
+        ["Are you away from home a lot?", "집을 자주 비우시는 편이에요?"],
+        ["When you go out, someone should always stay home, right?", "나가실 땐 언제든 누가 집에 있어야겠죠?"],
+        ["Do you travel less because the house is empty?", "빈집이 마음에 걸려서 덜 나가세요?"],
+        ["Will your place be empty again soon?", "조만간 또 집 비우실 일이 있으시겠어요?"]
+      ]
+    ],
+    quotes: [
+      [
+        ["Wherever I go, I worry about the house.", "어디 가도 집 걱정부터 돼요."],
+        ["The whole street knew my place was empty last time.", "지난번에 집 비웠을 때 이웃이 다 알았어요."]
+      ],
+      [
+        ["I'd pay anything to make an empty house sound busy.", "빈집에 누가 있는 척해 주면 얼마든 낼 거예요."],
+        ["I still feel guilty about my last house-sitter.", "지난번에 집 봐 준 분한테 아직도 미안해요."]
+      ],
+      [
+        ["When I go out, someone should always stay home.", "나갈 땐 언제든 누가 집에 있어야겠어요."],
+        ["I travel less because the house is empty.", "빈집이 마음에 걸려서 덜 나가요."]
+      ]
+    ],
+    facts: [
+      ["Four. I came home to eight pizza flyers.", "나흘이요. 돌아오니 문에 전단이 여덟 장이었어요."],
+      ["There are seven of us. It's never been empty.", "식구가 일곱이에요. 빈 적이 없어요."],
+      ["I bought the kid upstairs tap shoes. To wear at my place.", "윗집 애한테 탭댄스 구두를 사 줬어요. 우리 집에서 신으라고요."],
+      ["I left the radio on. They argued all night.", "라디오를 켜 놓고 갔어요. 밤새 토론하던데요."],
+      ["Every work trip. The kid upstairs keeps my calendar now.", "출장 때마다요. 이젠 윗집 애가 제 일정을 챙겨요."],
+      ["Out all week. The builders finish Friday, then I'm back.", "이번 주 내내 비워요. 금요일이면 공사가 끝나서 들어가요."],
+      ["I left once. Nobody noticed, so I stopped going out.", "한 번 비웠는데 아무도 몰랐대요. 그래서 이제 안 나가요."]
+    ],
+    facts2: [
+      ["Two. A spider had moved into the doorway.", "이틀이요. 그새 거미가 현관에 집을 지었어요."],
+      ["None. My mother-in-law came for the weekend. That was in March.", "하루도 없어요. 장모님이 주말만 계신댔죠. 그게 3월이었어요."],
+      ["I paid my barber in fruit to sit in my window. He opened for business.", "이발사님께 과일을 드리고 창가에 앉아 계시랬어요. 영업을 하시던데요."],
+      ["I propped my coat up by the window. The neighbors said hi to it.", "창가에 외투를 세워 놨어요. 이웃이 인사까지 했대요."],
+      ["Every weekend. A friend sits in my window. He brings a cushion now.", "주말마다 친구를 창가에 앉혀 놔요. 이젠 방석도 챙겨 와요."],
+      ["I leave a light on every night through Thursday. That's my last late shift.", "목요일까지는 밤마다 불을 켜 두고 나가요. 야간 근무가 그날 끝나요."],
+      ["Once, to see the sea. The couch is better.", "한 번 바다 보러 갔어요. 소파가 낫더라고요."]
+    ],
+    challenges: [
+      [
+        ["Does anyone actually leave the house?", "집을 비우는 사람이 있긴 해요?"],
+        ["Someone spent money on an empty house?", "빈집에 돈을 쓴 사람이 있다고요?"],
+        ["Will anyone still want this next month?", "다음 달에도 누가 찾을까요?"]
+      ],
+      [
+        ["Has anyone's house actually been empty?", "진짜로 비어 있던 집이 있기는 해요?"],
+        ["Who's ever paid to look like they're home?", "집에 있는 척하는 데 뭘 내준 사람이 있어요?"],
+        ["If it's going to sell, why bring just one cartload?", "잘 팔릴 텐데 왜 한 수레만 떼 왔어요?"]
+      ],
+      [
+        null,
+        ["Why quit? I hear there's no way around paying.", "꼭 돈까지 써야 할 일이라던데, 접어요?"],
+        ["What if someone wants one next month?", "다음 달에 하나 달라는 사람이 오면요?"]
+      ]
+    ],
+    replies: {
+      line: ["Eight flyers. Nobody's home.", "전단 여덟 장이면 빈집 맞네요."],
+      ticket: ["Seven people. You're fine for footsteps.", "일곱 명이면 발소리는 남아돌겠네요."],
+      paid: ["That's a lot to spend on an empty house. They mean it.", "빈집에 그만큼 들였으면 진심이네요."],
+      free: ["The radio does voices, too.", "라디오는 말까지 하네요."],
+      regular: ["Sounds like the kid runs your life now.", "일정까지 맡기셨으면 열쇠도 맡기셨겠네요."],
+      gone: ["Then the shoes can go home.", "그럼 구두도 집에 가야겠네요."]
+    },
+    replies2: {
+      line: ["The spider noticed, too.", "거미가 제일 먼저 알았네요."],
+      ticket: ["That's a long weekend. You've got footsteps.", "주말이 기네요. 발소리는 충분하겠어요."],
+      free: ["An old coat did it for nothing.", "외투가 공짜로 집을 다 봤네요."],
+      regular: ["Brings his own cushion? That's a regular.", "방석까지 챙겨 오면 단골이네요."],
+      gone: ["Then your own footsteps will do.", "그럼 본인 발소리로 되겠네요."]
+    },
+    endings: [
+      [
+        ["The shop is full of footsteps. Some of them are customers.", "가게가 발소리로 붐빕니다. 손님도 섞여 있습니다."],
+        ["The shoes sold out. People keep knocking on the cart.", "구두는 다 나갔는데, 빈 수레를 자꾸 두드립니다."],
+        ["Next door sounds packed. This time it's people.", "옆집이 시끄럽습니다. 이번에는 진짜 사람입니다."]
+      ],
+      [
+        ["Everyone's home again. Only the shoes pace your shop.", "다들 집에 돌아왔고, 구두만 밤새 가게를 돕니다."],
+        ["The last pair sold. All you could hear was the wheels.", "마지막 한 켤레가 팔리자 바퀴 소리만 났습니다."],
+        ["Next door sold every pair. The owner's barefoot now.", "옆집은 구두를 다 팔고 맨발로 다닙니다."]
+      ],
+      [
+        ["The landlord knocked. You hid. The shoes answered the door.", "집주인이 와서 없는 척했는데, 구두가 문을 열었습니다."],
+        ["Same cart. Same stock. New blisters.", "수레도 그대로, 물건도 그대로. 물집만 새로 생겼습니다."],
+        ["Nothing happened. You still have your money.", "아무 일도 없었습니다. 돈도 그대로 있습니다."]
+      ]
+    ],
+    duskHint: ["Has anyone actually paid to have a house watched? Gifts count.", "누가 진짜 집 봐 달라고 뭘 내준 적이 있나요? 선물도 칩니다."]
+  },
+  {
+    id: 'lid',
+    item: ["Screaming Pudding Lid", "소리 지르는 푸딩 뚜껑"],
+    pitch: ["It knows whose pudding it is.", "주인 손은 알아봅니다."],
+    questions: [
+      [
+        ["Was the last snack you left in the fridge still there?", "지난번에 냉장고에 둔 간식은 그대로 있던가요?"],
+        ["Don't you wonder what's wrong with snack thieves?", "왜 남의 간식을 먹나 싶으시죠?"],
+        ["I share a fridge, too. Every one has a thief, right?", "제가 냉장고를 같이 쓰는데, 거기엔 꼭 도둑이 있죠?"],
+        ["I'm hungry. Is your pudding still in the fridge?", "배고파서 그러는데, 넣어 두신 푸딩 아직 있어요?"]
+      ],
+      [
+        ["Have you tried anything to protect your pudding?", "푸딩을 안 뺏기려고 해 본 게 있어요?"],
+        ["Would you buy a lid that stops pudding thieves?", "푸딩 도둑을 막는 뚜껑이면 사시겠어요?"],
+        ["You'd guard a snack whatever it costs, right?", "간식은 얼마가 들어도 지켜야죠?"],
+        ["I label my snacks and still lose them. What do you do?", "저는 이름을 써도 뺏겨서요. 간식은 어떻게 하세요?"]
+      ],
+      [
+        ["I'd be too tired. Do you still guard your food?", "저라면 피곤해서 못 해요. 아직도 간식을 지키세요?"],
+        ["Thieves never retire. Will you guard your pudding for good?", "도둑은 안 지쳐요. 푸딩은 앞으로도 지키셔야겠네요?"],
+        ["Did you guard your food this week because you trust no one?", "이번 주에도 아무도 못 믿어서 간식을 지키셨어요?"],
+        ["How many times have you had to guard a snack?", "간식을 지켜야 했던 게 몇 번쯤 되죠?"]
+      ]
+    ],
+    quotes: [
+      [
+        ["I wonder what's wrong with snack thieves.", "왜 남의 간식을 먹나 싶어요."],
+        ["Every shared fridge has a thief.", "같이 쓰는 냉장고엔 꼭 도둑이 있어요."]
+      ],
+      [
+        ["I'd buy a lid that stops pudding thieves.", "푸딩 도둑을 막는 뚜껑이면 살 거예요."],
+        ["I'd guard a snack whatever it costs.", "간식은 얼마가 들어도 지켜야죠."]
+      ],
+      [
+        ["I'll guard my pudding for good.", "푸딩은 앞으로도 지켜야겠어요."],
+        ["I guarded my food this week because I trust no one.", "이번 주에도 아무도 못 믿어서 간식을 지켰어요."]
+      ]
+    ],
+    facts: [
+      ["My pudding vanished yesterday. They washed the spoon.", "어제 푸딩이 없어졌어요. 숟가락은 씻어 놨더라고요."],
+      ["I live alone. The thief is always me.", "혼자 살아요. 범인은 늘 저예요."],
+      ["I gave my roommate half the pudding to guard the other half.", "룸메이트한테 푸딩 반을 줬어요. 나머지 반을 지키라고요."],
+      ["I wrote TOENAILS on the lid. Nobody's touched it.", "통에 '발톱'이라고 써 놨어요. 아무도 안 열어요."],
+      ["Every Monday. We guard it in shifts now.", "월요일마다요. 이젠 셋이서 교대로 지켜요."],
+      ["Every day this week. Tuesday I get my own fridge.", "이번 주는 매일이요. 화요일이면 제 냉장고가 와요."],
+      ["Just once. Someone left a note: too bland to steal.", "한 번 지켜 봤어요. 싱거워서 안 먹는다는 쪽지가 왔어요."]
+    ],
+    facts2: [
+      ["My pudding's gone. My name's still on the empty cup.", "푸딩은 없고 빈 통에 제 이름만 남았어요."],
+      ["Still there. I cooked it. Nobody's that hungry.", "그대로 있죠. 제가 만든 거라 아무도 안 건드려요."],
+      ["I bought a little safe for it. Now I'm looking for the safe.", "자물쇠 달린 통을 샀어요. 통째로 없어졌어요."],
+      ["I licked it in front of everyone. It's been fine since.", "다들 보는 데서 한 번 핥았어요. 그 뒤로 무사해요."],
+      ["Every shift, I put a fake pudding in front. The fake is more popular.", "출근할 때마다 앞에 가짜 푸딩을 둬요. 가짜가 더 인기예요."],
+      ["I hide it every night until Sunday. My brother's here, and he eats in his sleep.", "일요일까지는 밤마다 숨겨요. 동생이 와 있는데, 자면서도 먹어요."],
+      ["I hid it once. Even I couldn't find it.", "딱 한 번 숨겼어요. 저도 못 찾았어요."]
+    ],
+    challenges: [
+      [
+        ["Do people really eat other people's pudding?", "남의 푸딩을 먹는 사람이 진짜 있어요?"],
+        ["Who's ever paid to protect a pudding?", "푸딩 하나 지키자고 뭘 내준 사람이 있어요?"],
+        ["Will anyone still want this next month?", "다음 달에도 누가 찾을까요?"]
+      ],
+      [
+        ["Has any pudding actually gone missing?", "푸딩이 진짜로 없어진 적이 있어요?"],
+        ["Why pay? They could just buy another pudding.", "하나 더 사면 되는데 누가 돈을 내요?"],
+        ["If it's going to sell, why bring just one cartload?", "잘 팔릴 텐데 왜 한 수레만 떼 왔어요?"]
+      ],
+      [
+        null,
+        ["Why quit? I hear there's no way around paying.", "꼭 돈까지 써야 할 일이라던데, 접어요?"],
+        ["What if someone wants one next month?", "다음 달에 하나 달라는 사람이 오면요?"]
+      ]
+    ],
+    replies: {
+      line: ["Washed the spoon? Not their first pudding.", "숟가락까지 씻었으면 초범은 아니네요."],
+      ticket: ["The thief won't be buying a lid.", "범인이 뚜껑을 사 가지는 않겠죠."],
+      paid: ["That's a real price for a snack. I believe you.", "간식 하나에 그 값을 치렀네요. 믿겠습니다."],
+      free: ["One word beats one lid.", "두 글자가 뚜껑보다 무섭네요."],
+      regular: ["That's a lot of staff for one pudding.", "푸딩 하나에 사람이 많이 들어가네요."],
+      gone: ["Nothing left to scream about.", "그럼 소리 지를 일이 없네요."]
+    },
+    replies2: {
+      line: ["They left the part with your name on it.", "이름은 입에 안 맞았나 봐요."],
+      ticket: ["So your cooking is the lock.", "솜씨가 자물쇠네요."],
+      free: ["One lick. I can't beat that price.", "한 번 핥는 값은 못 이기죠."],
+      regular: ["Then sell the fake.", "그럼 가짜를 파셔야죠."],
+      gone: ["Then the fridge gets some rest.", "그럼 냉장고도 좀 쉬겠네요."]
+    },
+    endings: [
+      [
+        ["The lids scream whenever the door opens. It opens a lot.", "문이 열릴 때마다 뚜껑들이 소리칩니다. 하루 종일 시끄럽습니다."],
+        ["Another pudding is missing. You're out of lids.", "푸딩이 또 하나 없어졌는데, 수레에는 뚜껑이 없습니다."],
+        ["There's screaming next door. Business is good.", "옆집에서 비명이 들립니다. 장사가 잘된답니다."]
+      ],
+      [
+        ["The pudding is safe. The stock is screaming.", "푸딩은 무사하고, 재고가 소리를 지릅니다."],
+        ["You sold the last lid. The cart finally shut up.", "마지막 뚜껑이 팔리자 수레가 드디어 조용해졌습니다."],
+        ["Next door sold the lids. They're celebrating with pudding.", "옆집은 뚜껑을 다 팔고 푸딩으로 축하합니다."]
+      ],
+      [
+        ["You eat pudding alone in the shop. Every lid objects.", "가게에서 혼자 푸딩을 먹습니다. 뚜껑들이 말립니다."],
+        ["Same cart. Same stock. New blisters.", "수레도 그대로, 물건도 그대로. 물집만 새로 생겼습니다."],
+        ["Nothing happened. You still have your money.", "아무 일도 없었습니다. 돈도 그대로 있습니다."]
+      ]
+    ],
+    duskHint: ["Has anyone actually paid to save a snack? Pudding counts.", "누가 진짜 간식 지키려고 뭘 내준 적이 있나요? 푸딩도 칩니다."]
+  },
+  {
+    id: 'hat',
+    item: ["Hat That Waves", "대신 손 흔드는 모자"],
+    pitch: ["You keep walking.", "그냥 지나가셔도 됩니다."],
+    questions: [
+      [
+        ["When did a stranger last wave at you?", "모르는 사람이 마지막으로 인사한 게 언제였죠?"],
+        ["Is it awkward not knowing who's waving?", "인사하는데 누구더라 싶으면 민망하시죠?"],
+        ["When a stranger waves, you have to wave back, don't you?", "누가 인사하면 몰라도 꼭 받아 줘야 하는 거죠?"],
+        ["I'm bad with faces. Do strangers ever wave at you?", "저는 얼굴을 못 외워서요. 모르는 분이 인사한 적 있어요?"]
+      ],
+      [
+        ["How do you find out who's waving at you?", "인사한 분이 누군지는 어떻게 알아내세요?"],
+        ["Would you tip someone a dollar or two to wave for you?", "누가 대신 인사해 주면 천 원은 주시겠어요?"],
+        ["Was it embarrassing the last time you asked a name?", "지난번에 이웃 이름 묻는 게 창피하셨어요?"],
+        ["I'm too shy to ask names. Is there another way?", "제가 숫기가 없어서요. 이름을 모르면 어떻게 하죠?"]
+      ],
+      [
+        ["How often do strangers wave at you?", "모르는 사람이 얼마나 자주 인사하죠?"],
+        ["Are you tired of strangers waving at you?", "자꾸 인사를 받아서 곤란하세요?"],
+        ["Me too. Are twice as many strangers waving this week?", "저도요. 이번 주엔 낯선 인사가 두 배로 늘었죠?"],
+        ["Do strangers wave at you daily, or was it a one-off?", "모르는 사람이 매일 인사해요, 어쩌다 한 번이에요?"]
+      ]
+    ],
+    quotes: [
+      [
+        ["It's awkward not knowing who's waving.", "인사하는데 누구더라 싶으면 민망해요."],
+        ["When a stranger waves, I have to wave back.", "누가 인사하면 몰라도 꼭 받아 줘야 하는 거예요."]
+      ],
+      [
+        ["I'd tip someone a dollar or two to wave for me.", "누가 대신 인사해 주면 천 원은 줄 거예요."],
+        ["It was embarrassing the last time I asked a name.", "지난번에 이웃 이름 묻는 게 창피했어요."]
+      ],
+      [
+        ["I'm tired of strangers waving at me.", "자꾸 인사를 받아서 곤란해요."],
+        ["Twice as many strangers are waving this week.", "이번 주엔 낯선 인사가 두 배로 늘었어요."]
+      ]
+    ],
+    facts: [
+      ["This morning. He asked about my dog. I don't have a dog.", "오늘 아침이요. 개 안부를 묻던데, 저는 개가 없어요."],
+      ["I live in a lighthouse. The boats don't wave.", "등대에 살아요. 배들은 손 안 흔들어요."],
+      ["I bought the mailman a coffee. He told me who's who.", "집배원한테 커피를 사 드렸어요. 누가 누군지 다 알려 주던데요."],
+      ["I call everyone Doc. They all turn around.", "다들 선생님이라고 불러요. 다 돌아보던데요."],
+      ["Every morning. The mailman whispers names to me. Nicknames, too.", "아침마다요. 이젠 집배원이 별명까지 귀띔해 줘요."],
+      ["All week long. The family reunion ends Wednesday.", "이번 주 내내요. 집안 모임이 수요일이면 끝나요."],
+      ["Once. He was waving at the man behind me.", "한 번이요. 제 뒤에 있는 사람한테 한 거였어요."]
+    ],
+    facts2: [
+      ["Yesterday. We hugged. I still don't know who she was.", "어제요. 포옹까지 했는데 아직도 누군지 모르겠어요."],
+      ["I drive the ice cream truck. I know every name and every flavor.", "제가 아이스크림 트럭을 몰아요. 이름도 맛도 다 알아요."],
+      ["I bought name tags for the whole street. They all wrote \"Neighbor.\"", "이름표를 사서 골목에 돌렸어요. 다들 '이웃'이라고 써 왔어요."],
+      ["I ask how to spell it. Last time it was \"Bob.\"", "성함을 어떻게 쓰시냐고 물어봐요. '한글로요'라던데요."],
+      ["Every morning. I yell \"You too!\" and keep walking.", "아침마다요. '저도요!' 하고 지나가요. 뭐가 저도인지는 몰라요."],
+      ["Every day until the election tomorrow. Then they stop.", "내일 선거까지는 매일이요. 끝나면 아무도 안 해요."],
+      ["Once. Turned out I was wearing his hat.", "한 번이요. 알고 보니 제가 그분 모자를 쓰고 있었어요."]
+    ],
+    challenges: [
+      [
+        ["People wave and you don't know who they are?", "누군지도 모르는데 인사를 해요?"],
+        ["Who pays to get through a hello?", "인사 한 번에 뭘 내준 사람이 있다고요?"],
+        ["Will anyone still want this next month?", "다음 달에도 누가 찾을까요?"]
+      ],
+      [
+        ["Has a stranger actually said hello to anyone?", "모르는 사람이 진짜로 인사를 했다고요?"],
+        ["Everyone already has a hand. Who'd pay?", "손은 다들 있는데 누가 돈을 써요?"],
+        ["If it's going to sell, why bring just one cartload?", "잘 팔릴 텐데 왜 한 수레만 떼 왔어요?"]
+      ],
+      [
+        null,
+        ["Why quit? I hear there's no way around paying.", "꼭 돈까지 써야 할 일이라던데, 접어요?"],
+        ["What if someone wants one next month?", "다음 달에 하나 달라는 사람이 오면요?"]
+      ]
+    ],
+    replies: {
+      line: ["So he doesn't know who you are, either.", "그쪽도 누군지 모르고 인사하셨네요."],
+      ticket: ["That hat would bring every ship ashore.", "모자가 손을 흔들면 배가 다 들어오겠네요."],
+      paid: ["So a name has a going rate. I'll take that.", "이름 하나에도 시세가 있네요. 인정합니다."],
+      free: ["That's a lot of doctors for one street.", "선생님이 참 많은 동네네요."],
+      regular: ["Nicknames, huh. What's mine?", "별명까지요? 저는 뭐래요?"],
+      gone: ["The hat can put its hand down.", "모자도 이제 손 내려도 되겠네요."]
+    },
+    replies2: {
+      line: ["You hugged. It's too late to ask now.", "포옹까지 했으면 이제 와서 못 묻죠."],
+      ticket: ["You know their names and their orders. The hat's out.", "맛까지 아시면 모자가 낄 틈이 없네요."],
+      free: ["It's free, and now you can spell Bob.", "공짜로 한글은 확인하셨네요."],
+      regular: ["You too!", "저도요!"],
+      gone: ["Then the hat's out of work.", "그럼 모자가 할 일이 없겠네요."]
+    },
+    endings: [
+      [
+        ["Everyone outside your shop is waving. Nobody knows who to.", "가게 앞에서 다들 손을 흔듭니다. 누구한테인지는 모릅니다."],
+        ["People are waving at your empty cart. By hand.", "빈 수레 앞에서 다들 손을 흔듭니다. 자기 손으로요."],
+        ["A hat waves at you from next door. It's their last one.", "옆집 모자가 사장님께 인사합니다. 마지막 하나랍니다."]
+      ],
+      [
+        ["The street is quiet. Forty hats wave from your window.", "거리는 조용하고, 모자 마흔 개가 창가에서 손을 흔듭니다."],
+        ["The last hat waved goodbye from someone's head.", "마지막 모자가 손을 흔들며 팔려 갔습니다."],
+        ["Next door sold every hat. They wave by hand now.", "옆집은 모자를 다 팔고 이제 직접 손을 흔듭니다."]
+      ],
+      [
+        ["Someone finally waved back. It was the mirror.", "드디어 누가 마주 손을 흔들어 줬습니다. 거울이었습니다."],
+        ["Same cart. Same stock. New blisters.", "수레도 그대로, 물건도 그대로. 물집만 새로 생겼습니다."],
+        ["Nothing happened. You still have your money.", "아무 일도 없었습니다. 돈도 그대로 있습니다."]
+      ]
+    ],
+    duskHint: ["Has anyone actually paid to get through a hello? A treat counts.", "누가 진짜 인사 때문에 뭘 내준 적이 있나요? 대접한 것도 칩니다."]
+  },
+  {
+    id: 'umbrella',
+    item: ["Indoor Rain Umbrella", "안쪽에만 비가 오는 우산"],
+    pitch: ["For plants. You stay out of it.", "화분용입니다. 사람은 비켜 서세요."],
+    questions: [
+      [
+        ["What's the longest your plants have been left alone?", "화분을 제일 오래 혼자 두신 게 며칠이에요?"],
+        ["On your last trip, were plants all you could think about?", "지난번 여행 때 화분 생각만 나셨어요?"],
+        ["I travel a lot. Plants always die on you, right?", "저도 여행을 자주 가서요. 그동안 화분은 꼭 시들죠?"],
+        ["How long were your plants on their own last time?", "지난번엔 화분만 두고 며칠이나 비우셨어요?"]
+      ],
+      [
+        ["How do your plants get watered when you're away?", "집 비울 때 화분 물은 어떻게 하세요?"],
+        ["Is an umbrella for your plants worth any price?", "화분에 비 내려 주는 우산이면 얼마든 내시겠어요?"],
+        ["Do you feel bad asking neighbors to water plants for free?", "화분 맡길 때 빈손이라 미안하세요?"],
+        ["I feel bad for my plants. Who waters yours when you're away?", "제 화분한테 미안해서요. 집 비우면 누가 물을 주죠?"]
+      ],
+      [
+        ["Are your plants home alone a lot?", "화분만 두고 집을 자주 비우세요?"],
+        ["Plants have no hands. Will yours always need a sitter?", "화분은 손이 없어요. 언제든 봐 줄 사람이 있어야죠?"],
+        ["Did your plants look greener, so you asked again?", "화분이 더 파릇해져서 또 맡기셨어요?"],
+        ["I worry about plants. Will yours be home alone again?", "저는 화분이 걱정돼서요. 또 혼자 두실 일이 있어요?"]
+      ]
+    ],
+    quotes: [
+      [
+        ["On my last trip, plants were all I could think about.", "지난번 여행 때 화분 생각만 났어요."],
+        ["Plants always die on me.", "여행 간 동안 화분은 꼭 시들어요."]
+      ],
+      [
+        ["An umbrella for my plants is worth any price.", "화분에 비 내려 주는 우산이면 얼마든 낼 거예요."],
+        ["I feel bad asking neighbors to water plants for free.", "화분 맡길 때 빈손이라 미안해요."]
+      ],
+      [
+        ["My plants will always need a sitter.", "화분은 언제든 봐 줄 사람이 있어야 해요."],
+        ["My plants looked greener, so I asked again.", "화분이 더 파릇해져서 또 맡겼어요."]
+      ]
+    ],
+    facts: [
+      ["Ten days. My fern didn't get up when I came in.", "열흘이요. 고사리가 저를 보고도 안 일어나던데요."],
+      ["It's a cactus. It prefers it when I'm out.", "선인장이에요. 제가 나가 있는 걸 더 좋아해요."],
+      ["I paid the lady next door in pie. She reads them the news.", "옆집 할머니께 김치 한 통 드렸어요. 신문도 읽어 주신대요."],
+      ["I left them in the bathtub. They had a better trip than me.", "욕조에 넣어 두고 갔어요. 저보다 잘 쉬었던데요."],
+      ["Every month. The plants lean toward next door now.", "달마다요. 이젠 화분이 옆집 쪽으로 자라요."],
+      ["I'm away all month. The tomatoes are done by the 30th.", "이번 달은 계속 비워요. 토마토는 월말이면 끝나요."],
+      ["I did it once. After that I got plastic ones.", "한 번 그러고 나서 조화로 바꿨어요."]
+    ],
+    facts2: [
+      ["A week. I touched the basil and got seasoning.", "일주일이요. 바질을 만졌더니 가루가 됐어요."],
+      ["Not even a day. I work from home. They've seen enough of me.", "하루도 없어요. 집에서 일해서, 화분이 저를 지겨워해요."],
+      ["I paid a student to water them. She sent a report card. The fern failed.", "학생한테 용돈을 주고 맡겼어요. 성적표가 왔는데, 고사리가 낙제래요."],
+      ["I stacked them. Whatever the big one drips, the little ones drink.", "큰 화분을 위에, 작은 화분을 밑에 뒀어요. 알아서 나눠 마시던데요."],
+      ["Every holiday. When I get back, they act like we've never met.", "연휴마다요. 다녀오면 화분이 저를 모르는 척해요."],
+      ["Weekends, until the wedding on the 20th. Then the rented plants go back.", "20일 결혼식까지는 주말마다요. 끝나면 빌린 화분도 돌려줘요."],
+      ["Just once. Now the plants come with me.", "한 번이요. 그다음부터는 화분도 데리고 다녀요."]
+    ],
+    challenges: [
+      [
+        ["Does anyone really leave a plant home alone?", "화분만 두고 집 비우는 사람이 있긴 해요?"],
+        ["Water's free. Who's paid for watering?", "물은 공짜인데, 물 주는 값을 낸 사람이 있어요?"],
+        ["Will anyone still want this next month?", "다음 달에도 누가 찾을까요?"]
+      ],
+      [
+        ["Do plants really get left alone that long?", "화분을 진짜 그렇게 오래 혼자 둬요?"],
+        ["Does anyone pay a plant sitter?", "화분 봐 달라고 뭘 내주는 사람이 있어요?"],
+        ["If it's going to sell, why bring just one cartload?", "잘 팔릴 텐데 왜 한 수레만 떼 왔어요?"]
+      ],
+      [
+        null,
+        ["Why quit? I hear there's no way around paying.", "꼭 돈까지 써야 할 일이라던데, 접어요?"],
+        ["What if someone wants one next month?", "다음 달에 하나 달라는 사람이 오면요?"]
+      ]
+    ],
+    replies: {
+      line: ["The fern took it personally.", "고사리가 많이 서운했네요."],
+      ticket: ["So it needs a parasol.", "그럼 우산 말고 양산이 필요하네요."],
+      paid: ["Plants with a payroll. All right, that counts.", "화분이 사람을 썼네요. 이건 쳐 드리죠."],
+      free: ["You're competing with a bathtub.", "욕조가 벌써 그 일을 하네요."],
+      regular: ["They've picked a side.", "화분 마음은 벌써 이사 갔네요."],
+      gone: ["No rain in the forecast, then.", "그럼 비 소식은 없겠네요."]
+    },
+    replies2: {
+      line: ["Straight from pot to spice rack.", "화분에서 양념이 바로 나오네요."],
+      ticket: ["You're home all day. You're the umbrella.", "종일 집에 계시면 본인이 우산이네요."],
+      free: ["The big pot's doing my job.", "큰 화분이 우산 노릇을 하네요."],
+      regular: ["Nothing breaks the ice like rain.", "서먹할 땐 비라도 와야죠."],
+      gone: ["Then there's nobody home to rain on.", "그럼 빈집에 비 올 일은 없겠네요."]
+    },
+    endings: [
+      [
+        ["It rains in your shop all day. The plants come in first.", "가게 안에 종일 비가 옵니다. 화분이 먼저 들어옵니다."],
+        ["The umbrellas sold out. People with plants watch the sky.", "우산은 다 나갔고, 화분 든 손님들이 하늘만 봅니다."],
+        ["It's only raining next door. Raining customers, too.", "옆집에만 비가 옵니다. 손님도 거기만 갑니다."]
+      ],
+      [
+        ["The plants are fine. The rainy season is in your shop.", "화분은 다 괜찮고, 사장님 가게만 장마입니다."],
+        ["Sold out. Something's sprouting in the empty cart.", "다 팔렸습니다. 빈 수레에 새싹이 났습니다."],
+        ["Next door sold out, then folded. Umbrellas, that is.", "옆집은 다 팔고 접었습니다. 우산을요."]
+      ],
+      [
+        ["It rained in the shop all month. You have mushrooms now.", "한 달 내내 가게에만 비가 왔습니다. 버섯이 났습니다."],
+        ["Same cart. Same stock. New blisters.", "수레도 그대로, 물건도 그대로. 물집만 새로 생겼습니다."],
+        ["Nothing happened. You still have your money.", "아무 일도 없었습니다. 돈도 그대로 있습니다."]
+      ]
+    ],
+    duskHint: ["Has anyone actually paid to get a plant watered? Pie counts.", "누가 진짜 화분 물 주려고 뭘 내준 적이 있나요? 김치도 칩니다."]
+  }
+]
+
+if (typeof module !== 'undefined') module.exports = { items }
+</script>
+<script>
+const title = ["They Said They'd Buy It", "다들 산다던데요"]
+// Lines every item shares. Each item adds its own line, ticket, paid, free, regular and gone.
+const replies = {
+  cut: ["Funny. This sounds like you.", "이건 사장님 목소리인데요."],
+  pass: ["Right. I'll leave that blank.", "그 칸은 비워 둘게요."],
+  return: ["Nice story. Wrong slot.", "재미있는 얘긴데, 제가 물은 건 그게 아니에요."],
+  shop: ["Isn't this a reason not to rent the shop?", "이거, 가게 얻지 말라는 얘기 아니에요?"],
+  cart: ["Does that sound like one cartload to you?", "그런데 한 수레가 맞아요?"],
+  close: ["You heard that. And you're going home?", "이 말을 듣고도 집에 가시게요?"]
+}
+const stamps = {
+  rent: [["For Rent", "임대 문의"], ["You can leave the sign.", "간판은 놓고 가셔도 됩니다."]],
+  wanted: [["They're Asking for You", "손님이 사장님을 찾습니다"], ["Same time next week. Bring more.", "다음 주 이맘때요. 더 가져오세요."]],
+  refund: [["Cart Returned", "수레째 반품"], ["Even the wheels came back.", "바퀴까지 고스란히 왔습니다."]],
+  neighbor: [["Sold Next Door", "옆집이 팔았습니다"], ["They send their thanks.", "옆집에서 고맙답니다."]],
+  saved: [["Just in Time", "지금이라도 다행입니다"], ["Good thing the ink was wet.", "잉크가 덜 말라서 살았네요."]],
+  guess: [["Lucky Guess", "찍으셨죠"], ["Right answer. Keeping the evidence to yourself?", "맞혔습니다. 근거는 주머니에 두셨나요?"]],
+  half: [["Half Convinced", "반만 믿겠습니다"], ["One good answer. One blank stare.", "하나는 들었고, 하나는 안 들은 걸로 하죠."]],
+  fair: [["That Adds Up", "그럭저럭 말이 됩니다"], ["I'll pretend I didn't see the gold one.", "금색 한 장은 못 본 걸로 하죠."]],
+  full: [["I've got nothing.", "흠잡을 데가 없습니다."], ["Is this thing on?", "이거, 전원 들어와 있죠?"]]
+}
+const pieces = [["I've", "흠잡을"], ["got", "데가"], ["nothing", "없습니다"]]
+const pieceLines = [
+  ["The first bit of a very short speech.", "짧은 심사평의 첫마디입니다."],
+  ["A little something for the middle.", "심사평 가운데에 딱 맞네요."],
+  ["That's the last word.", "심사평의 마지막 말입니다."]
+]
+// The machine has said this word before.
+const pieceAgain = [
+  ["I've said that one already.", "첫마디는 벌써 했습니다."],
+  ["Got that one already.", "가운데 말은 벌써 찍어 드렸습니다."],
+  ["Still nothing.", "마지막 말은 벌써 했습니다."]
+]
+// Why this stamp. rent, wanted, refund and neighbor also depend on the truth.
+const nobody = ["Nobody gave up any money or goods.", "돈이나 물건을 내준 사람이 없었습니다."]
+const reasons = {
+  rent: [null, ["People paid, but nobody came back the next month.", "내준 사람은 있었지만, 다음 달에는 아무도 안 찾았습니다."], nobody],
+  wanted: [["People still wanted it the next month.", "다음 달에도 찾는 사람이 있었습니다."]],
+  refund: [null, null, nobody],
+  neighbor: [
+    ["People had paid, and they kept coming back.", "이미 내준 사람이 있었고, 다음 달에도 찾았습니다."],
+    ["People had paid. One cartload would have sold.", "이미 내준 사람이 있었습니다. 한 수레는 팔렸을 겁니다."]
+  ],
+  saved: ["You heard the objection and changed your mind.", "반론을 듣고 바꾼 결정이 맞았습니다."],
+  guess: ["Neither objection got an answer.", "반론을 하나도 못 막았습니다."],
+  half: ["Only one objection got an answer.", "반론을 하나만 막았습니다."],
+  fair: ["One gold card was left in your hand. Those are your own words.", "추천사가 한 장 남아 있었습니다. 그건 사장님 말입니다."],
+  piece: ["Both objections answered, all in their own words.", "반론 둘을 모두 손님이 한 말로 막았습니다."],
+  full: ["That's the whole speech. The machine is out of objections.", "심사평이 끝까지 나왔습니다. 자판기는 더 할 말이 없답니다."]
+}
+
+const choices = [["Rent a shop", "가게 얻기"], ["Sell one cartload", "한 수레만 팔기"], ["Pack up", "접기"]]
+const times = [["Morning","아침"],["Noon","낮"],["Sunset","해 질 녘"],["Night","밤"],["Next month, Wednesday","다음 달 수요일"]]
+const labels = {
+  you: ["You", "나"], customer: ["Customer", "손님"], yes: ["Yes.", "네."],
+  again: ["Ask again", "다시 묻기"], once: ["once today", "오늘 한 번"], back: ["Back", "돌아가기"], next: ["Next", "다음"],
+  decide: ["Time to decide", "이제 어쩌실래요?"],
+  keepOne: ["Which one do you keep?", "어느 쪽을 남길까요?"], first: ["First answer", "처음 답"], second: ["New answer", "새 답"],
+  same: ["Same answer as before.", "아까와 같은 답입니다."],
+  objection: ["Objection", "반론"], pass: ["Nothing to say", "할 말 없음"],
+  change: ["I'll change it", "그럼 바꿀래요"], keep: ["I'll stick with it", "그대로 갈래요"],
+  result: ["Next month", "다음 달로"], replay: ["Another day", "하루 더"],
+  stall: ["Today's stall", "오늘의 좌판"], hand: ["Your cards", "내 카드"], hint: ["Hint", "힌트"],
+  answer: ["Show answer", "답 보기"], hide: ["Close", "닫기"], torn: ["Torn out", "뜯긴 자리"],
+  lock: ["Accepted", "통과"], flip: ["Against you", "거꾸로"], cut: ["Cut", "잘림"],
+  return: ["Returned", "도로 나옴"], machine: ["Objection machine", "반론 자판기"],
+  settled: ["What settled it", "이걸로 정해졌습니다"], wrong: ["Where it went wrong", "여기서 어긋났습니다"],
+  book: ["Stamps", "도장첩"], said: ["Things I Said", "내가 한 말"], wednesdays: ["Wednesdays", "수요일 장부"],
+  saidEmpty: ["Nothing yet. Keep it that way.", "아직 없습니다. 비워 두셔도 됩니다."],
+  tabOnly: ["Can't save. Close this tab and new progress is lost.", "저장이 안 됩니다. 이 탭을 닫으면 새로 한 것이 사라집니다."],
+  nowhere: ["Can't save. Reload or close, and new progress is lost.", "저장이 안 됩니다. 새로고침하거나 닫으면 새로 한 것이 사라집니다."],
+  blank: ["Not seen yet", "아직 못 봤습니다"]
+}
+// What a gold card leaves out. Not hearing something is not the same as a no.
+const unheard = {
+  topics: [["whether it really happens", "정말 있는 일인지"], ["whether anyone paid", "돈이나 물건을 내준 사람이 있는지"], ["whether it will last", "다음 달에도 필요한지"]],
+  before: ["Not heard yet: ", "아직 못 들은 것: "],
+  after: [". That isn't a no.", ". 못 들었을 뿐, 없다는 뜻은 아닙니다."],
+  night: ["None of your cards heard about this. Nothing to say.", "이 얘기를 들은 카드가 없습니다. 할 말 없음."],
+  // The fact was heard, but the player kept the gold card instead.
+  dropped: ["You heard about this, but kept the gold card. Nothing to say.", "들은 얘기지만 금색 카드를 남겼습니다. 할 말 없음."]
+}
+// The first sunset hint is about what is still missing, or belongs to the item.
+const hints = {
+  ask: [
+    ["Whose words are in that question?", "질문 속에 누구 말이 들어 있나요?"],
+    ["Leave the customer room to disagree.", "손님 몫의 대답은 남겨 두세요."]
+  ],
+  dusk: [
+    null,
+    ["Will they still need it next month?", "다음 달에도 필요할까요?"],
+    ["Solved it for free? Pack up. Paid, but only for now? A cart. Paid and coming back? A shop.", "공짜로 해결했으면 접기. 내준 게 있고 한철이면 수레, 또 오면 가게."]
+  ],
+  night: [
+    ["Which card proves it, not just agrees with it?", "맞장구 말고, 있었던 일이 적힌 카드는 어느 건가요?"],
+    ["Match the subject, even if the news is bad.", "나쁜 소식이라도 같은 얘기를 찾으세요."]
+  ]
+}
+
+if (typeof module !== 'undefined') module.exports = { title, replies, stamps, pieces, pieceLines, pieceAgain, unheard, reasons, choices, times, labels, hints }
+</script>
+<script>
+// The scene is drawn on an integer grid. Keep the counter and speakers in
+// the central 224 pixels, and extend the town to both sides on wide screens.
+const canvas = document.querySelector('canvas')
+const ctx = canvas.getContext('2d')
+const ink = '#302440', wood = '#904333', honey = '#eb9952', butter = '#ffdc86'
+const red = '#dc4947', white = '#fff2ce', teal = '#248988', dark = '#1b505e'
+function box(x, y, w, h, color) {
+  ctx.fillStyle = color
+  ctx.fillRect(x, y, w, h)
+}
+function panel(x, y, w, h, color, border = ink) {
+  box(x+1,y,w-2,h,border)
+  box(x,y+1,w,h-2,border)
+  box(x+1,y+1,w-2,h-2,color)
+}
+function disk(x,y,r,c) {
+  for (let j=-r; j<=r; j++) {
+    const dx = Math.round(Math.sqrt(r*r-j*j))
+    box(x-dx,y+j,dx*2+1,1,c)
+  }
+}
+function star(x,y,c) {
+  box(x-2,y,5,1,c)
+  box(x,y-2,1,5,c)
+  box(x,y,1,1,white)
+}
+function cloud(x,y,c) {
+  for (const [a,b,r] of [[0,0,5],[7,-4,7],[15,-2,5],[21,1,3]]) disk(x+a,y+b,r,c)
+  box(x-8,y+2,36,3,c)
+  box(x-13,y+4,5,1,c)
+}
+function tree(x,y,night) {
+  const leaves = night ? ['#222741','#273b57','#315767'] : ['#225463','#2e8370','#7fba65']
+  box(x-2,y,5,37,ink)
+  box(x-1,y,2,37,wood)
+  for (const [a,b,r] of [[-9,4,8],[9,5,9],[0,-5,12],[0,7,9]]) {
+    disk(x+a,y+b,r,leaves[0])
+    disk(x+a,y+b-3,r-1,leaves[1])
+    disk(x+a-2,y+b-6,r-4,leaves[2])
+    box(x+a+3,y+b-6,3,2,leaves[2])
+  }
+}
+function town(width, time, retry) {
+  const night = time === 3
+  const [top, middle, low, far, near, street] = [
+    ['#61c7d6','#a1e4dc','#fff0bf','#8bbdb4','#596f83','#f2b36e'],
+    ['#409ede','#77d5ed','#ffecbd','#78b6c6','#526e88','#edac6d'],
+    ['#955eab','#f98475','#ffcf77','#be737b','#724765','#c37059'],
+    ['#191c42','#353974','#92568b','#453b69','#292440','#584060'],
+    ['#67b8d7','#a2dee2','#ffe8ba','#8fb7ba','#536c7b','#e3a56a']
+  ][time]
+  const half = Math.ceil(width/2)
+  const sky = ctx.createLinearGradient(0,0,0,88)
+  sky.addColorStop(0,top)
+  sky.addColorStop(.5,middle)
+  sky.addColorStop(1,low)
+  box(-half,0,width,124,sky)
+  if (night) {
+    for(let i=0; i<width/5; i++) {
+      const x = i*137%width-half, y = (i*i*13+i*31)%65
+      if (i%7) box(x,y,1,1,butter)
+      else star(x,y,white)
+    }
+    disk(77,32,10,white)
+    disk(81,29,9,'#353974')
+  } else {
+    const y = [42,27,66,0,37][time] + (retry && time < 3 ? 11 : 0)
+    const x = time === 0 ? -82 : 79
+    disk(x,y,16,'#fff9af44')
+    disk(x,y,12,'#ffe692')
+    disk(x,y,10,'#fffcc8')
+    for(let i=-5; i<=5; i++) {
+      cloud(i*83-43,39+(i*i*7)%24,time===2?'#ffb185':'#fff9dd')
+      cloud(i*83-7,62+(i*i*11)%10,time===2?'#ff9a78':'#ffedc9')
+    }
+  }
+  for (let x=-half;x<half;x++) {
+    const h = Math.round(19+7*Math.sin(x/29)+4*Math.cos(x/13))
+    box(x,91-h,1,h,far)
+  }
+  for (let i=-22;i<=22;i++) {
+    const x=i*18, y=74+i*i*7%13
+    box(x,y,17,22,near)
+    box(x+3,y-3,10,4,near)
+    box(x+5,y-7,2,6,near)
+    for(let j=0;j<3;j++) box(x+3+5*j,y+3,2,4,night?butter:low)
+  }
+  box(-half,91,width,7,night?dark:teal)
+  box(-half,98,width,26,street)
+  for (let i=-30;i<=30;i++) {
+    box(i*15,90,2,10,near)
+    box(i*15,92,15,1,near)
+    box(i*15,96,15,1,near)
+    for(let j=0;j<4;j++) box(17*i+7*(j%2),100+j*6,10+j,1,'#421f3938')
+  }
+  for(const side of [-1,1]) {
+    ctx.save()
+    ctx.scale(side,1)
+    for (let i=0; i<5; i++) {
+      const x=147+i*48, y=47+i*i*11%23
+      box(x,y,47,56,night?'#463458':i%2?'#eda768':'#fad389')
+      box(x-2,y-4,51,7,night?near:wood)
+      box(x+2,y-7,43,4,night?near:red)
+      for (let j=0;j<3;j++) {
+        panel(x+6+j*13,y+7,9,14,night?butter:teal,near)
+        box(x+10+j*13,y+7,1,14,near)
+      }
+      box(x+13,84,23,18,near)
+      for(let j=0;j<7;j++) box(x+j*7,78,7,7,j%2?(night?wood:red):white)
+    }
+    tree(147,67,night)
+    tree(117,69,night)
+    // Lanterns and a sagging string of festival flags.
+    for (let i=0; i<90; i++) {
+      const y=14+Math.round(13*Math.sin(i/29))
+      box(95+i,y,1,1,ink)
+      if (i%11===0) for(let j=0;j<4;j++) box(92+i+j,y+1+j*2,7-j*2,2,[red,butter,teal][i%3])
+    }
+    box(94,67,3,35,ink)
+    box(92,98,7,5,ink)
+    panel(90,56,11,14,night?butter:white)
+    box(88,54,15,3,ink)
+    box(93,51,5,3,ink)
+    box(95,58,1,11,wood)
+    if(night) disk(95,63,16,'#ffc44933')
+    if(width>300) {
+      tree(half-12,72,night)
+      panel(half-39,108,46,12,wood)
+      for(let j=0;j<12;j++) {
+        const x=half-39+j*4, y=102+j*j%7
+        disk(x,y,5,night?dark:teal)
+        disk(x,y-2,2,j%2?red:butter)
+      }
+    }
+    ctx.restore()
+  }
+}
+
+function person(x,foot,id) {
+  const skin = ['#ffbe82','#ffcf9a','#b96e52','#ffd399'][id]
+  const coat = [teal,red,'#5e53a2','#e8942c'][id]
+  const hair = [ink,'#793641',ink,'#e1d4b6'][id]
+  const y = foot - 34
+  box(x-9,foot-2,18,3,'#40223e55')
+  for(const s of [-1,1]) {
+    box(x+s*4-2,foot-8,5,7,ink)
+    box(x+s*4-3,foot-3,7,3,ink)
+    box(x+s*4-2,foot-3,4,1,white)
+  }
+  panel(x-8,y+16,17,12,coat)
+  box(x-5,y+18,3,9,white)
+  box(x+3,y+18,2,9,white)
+  box(x-6,y+22,13,5,white)
+  box(x-1,y+23,5,3,honey)
+  for(const s of [-1,1]) panel(x+s*8-2,y+21,5,5,skin)
+  panel(x-10,y+1,21,17,hair)
+  panel(x-9,y+5,19,13,skin)
+  box(x-7,y+17,15,2,ink)
+  box(x-7,y+16,15,1,skin)
+  box(x-8,y+4,17,3,hair)
+  box(x+5,y+6,4,5,hair)
+  box(x-7,y+6,4,2,hair)
+  const look = id ? -2 : 1
+  for(const s of [-1,1]) {
+    box(x+look+s*4-1,y+10,2,3,ink)
+    box(x+s*6-1,y+13,3,1,'#d86457')
+  }
+  box(x+look-1,y+14,3,1,ink)
+  if(id===0) {
+    panel(x-10,y-2,20,7,red)
+    box(x-9,y,18,2,white)
+    box(x+9,y+1,4,4,red)
+    box(x+11,y+5,3,4,red)
+    box(x-6,y+18,13,2,red)
+  } else if(id===1) {
+    panel(x-10,y-4,20,8,butter)
+    box(x-13,y+2,27,3,ink)
+    box(x-12,y+2,25,2,honey)
+    box(x-9,y,18,2,red)
+    box(x+8,y+11,4,8,hair)
+  } else if(id===2) {
+    for(let i=-1;i<=1;i++) disk(x+i*6,y+2,6,ink)
+    box(x-6,y,4,2,'#674567')
+    panel(x+5,y+19,7,11,'#aa653e')
+    box(x-14,y+18,6,8,white)
+    box(x-15,y+18,8,2,ink)
+  } else {
+    disk(x+7,y,6,ink)
+    disk(x+7,y,5,hair)
+    box(x-9,y+9,18,1,ink)
+    for(const i of [-9,-1]) panel(x+i,y+9,7,5,dark)
+  }
+}
+
+function awning(x,y,w) {
+  panel(x-1,y-2,w+2,14,wood)
+  for(let j=0;j<w;j+=9) {
+    const alt = j%2
+    box(x+j,y,9,9,alt?white:red)
+    box(x+j,y+8,9,4,alt?butter:'#b63840')
+    box(x+j+1,y+12,7,2,ink)
+    box(x+j+1,y+11,7,2,alt?butter:'#b63840')
+  }
+  box(x,y,w,2,'#ffefa14d')
+}
+
+function stall(x, form, end, truth, g, drop) {
+  if(form===2) {
+    for(let i=0;i<3;i++) box(x-32+i*22,108,14,2,'#46234555')
+    person(x,108,0)
+    panel(x+10,97,14,12,wood)
+    box(x+12,100,10,3,honey)
+    return
+  }
+  const cart = form===1, shop = form===0
+  const w=cart?54:shop?108:90, l=x-w/2
+  box(l-5,108,w+10,3,'#46234566')
+  if(!cart) {
+    panel(l+4,37,w-8,70,shop?'#ae5a49':wood)
+    panel(l+8,54,w-16,39,shop?dark:'#532d41')
+    for (let j=0;j<3;j++) {
+      box(l+10,65+j*9,w-20,2,wood)
+      for(let i=0;i<7;i++) {
+        const h = 4+i*j%4
+        box(l+11+i*9,65+j*9-h,7,h,i%2?teal:honey)
+      }
+    }
+    if(shop) {
+      for(let j=0;j<13;j++) {
+        box(l+j*3,36-j*2,w-j*6,2,j%2?wood:red)
+      }
+      box(l+34,10,w-68,3,ink)
+      panel(l+39,6,30,6,wood)
+      for (const offset of [-8,0,8]) star(x+offset,9,butter)
+      panel(l+w-31,51,27,58,wood)
+      panel(l+w-28,56,20,32,teal)
+      box(l+w-18,56,2,31,ink)
+      box(l+w-27,72,19,2,ink)
+      box(l+w-27,90,3,3,butter)
+      box(l+w-17,24,8,17,wood)
+    }
+    awning(l,41,w)
+    panel(l+3,22,w-6,19,wood)
+    panel(l+5,24,w-10,15,butter,white)
+    for (const a of [l+7,l+w-9]) box(a,30,2,2,wood)
+    for (const a of [l+2,l+w-6]) {
+      panel(a,54,5,55,honey)
+      box(a+1,58,1,47,butter)
+      if(shop) {
+        disk(a+2,59,5,wood)
+        disk(a+2,59,4,butter)
+        box(a+1,57,2,4,white)
+      }
+    }
+  }
+  const counter = shop? w-33 : w
+  if(cart) {
+    for(const dx of [-18,18]) {
+      disk(x+dx,103,8,ink)
+      disk(x+dx,103,5,honey)
+      disk(x+dx,103,3,wood)
+    }
+    panel(x+25,86,16,4,honey)
+  }
+  person(l+counter-17,96,0)
+  panel(l+2,88,counter-4,cart?12:21,wood)
+  for(let j=0;j<(cart?1:3);j++) box(l+4,91+5*j,counter-8,4,'#b6613e')
+  panel(l,85,counter,6,honey)
+  box(l+2,86,counter-4,2,butter)
+  if(!cart) {
+    panel(l+counter/2-14,94,28,12,teal)
+    for(const dx of [-8,0,8]) star(l+counter/2+dx,99,butter)
+  }
+  if(end && (truth===2 || shop && truth===1)) {
+    for(let i=0;i<5;i++) drawItem(g.item,l+10+i*7,85-i%2*6,.65)
+  } else if (g.phase==='morning') {
+    g.stall.forEach(([id],i)=>drawItem(id,l+13+i*22,85,.85))
+  } else if (!end || shop) {
+    drawItem(g.item,l+counter/2-(cart?18:10),85-drop,.9)
+    star(l+counter/2-26,70,butter)
+    star(l+counter/2,61,white)
+  }
+}
+
+function machine(x,answers) {
+  panel(x-22,55,45,55,red)
+  box(x-20,57,40,3,'#ff9971')
+  for (const dx of [-16,16]) {
+    panel(x+dx-5,104,11,7,dark)
+    panel(x+dx-3,51,7,6,'#70989a')
+  }
+  panel(x-18,62,37,16,ink)
+  for(const dx of [-7,6]) {
+    box(x+dx-1,66,4,7,'#64edc7')
+    box(x+dx-2,66,6,2,white)
+  }
+  for(let j=0;j<2;j++) {
+    const on = answers[j]?.result==='lock'
+    disk(x-6+j*12,53,5,ink)
+    disk(x-6+j*12,53,4,on?'#6cfc93':wood)
+    if(on) star(x-6+j*12,53,white)
+  }
+  panel(x-18,80,37,15,dark)
+  box(x-16,84,33,8,ink)
+  for(let i=-15; i<16;i+=5) {
+    box(x+i,83,4,3,white)
+    box(x+i+1,86,2,1,white)
+  }
+  box(x-12,90,24,13,white)
+  for(let i=-11;i<=10;i+=4) box(x+i,103,2,2,white)
+  box(x-9,94,18,2,wood)
+  box(x-9,98,11,1,wood)
+  for(let j=0;j<4;j++) box(x-24-j*2,80+j,4,6,ink)
+  panel(x-35,83,9,9,butter)
+}
+
+// last is what yesterday left behind: [item, truth, decision] or null.
+function drawMarket(g,time,arrive,drop,last) {
+  const width=Math.round(124*canvas.clientWidth/canvas.clientHeight)
+  canvas.width=width
+  canvas.height=124
+  ctx.translate(Math.ceil(width/2),0)
+  town(width,time,g.retry)
+  const end = time===4
+  const x = time===0?0:time===2?-9:-31
+  drawTrace(last)
+  stall(x,g.decision,end,g.truth,g,drop)
+  const sign=document.querySelector('#sign')
+  sign.hidden = g.decision===1 || g.decision===2 || !!document.querySelector('.scrap')
+  sign.style.left=(50+100*x/width)+'%'
+  sign.style.width=(100*(g.decision===0?89:72)/width)+'%'
+  sign.textContent=title[lang]
+  if(time===1) person(38+arrive,109,g.turn+1)
+  if(time===3) machine(47,g.answers)
+  if(end) drawWednesday(g)
+}
+</script>
+<script>
+// Draw on the town's pixel grid. At the stall each button has 22 pixels.
+// Keep these two common sizes at native resolution so eyes and fingers stay sharp.
+const itemArt = [shadow, yawns, shoes, lid, hat, umbrella]
+const aqua = '#9af2ec', violet = '#9374cd', leaf = '#8ac951'
+let beat = 0, idleTimer
+function idle() {
+  clearTimeout(idleTimer)
+  if (motion.matches || document.hidden || document.querySelector('#book').open || g.phase==='end') {
+    beat = 0
+    return
+  }
+  // Each new paint (including the customer's walk) postpones the idle pose.
+  idleTimer = setTimeout(()=>{
+    beat = (beat+1)%12
+    paint()
+  },180)
+}
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{beat=0; paint()})
+document.addEventListener('visibilitychange',idle)
+document.querySelector('#book').addEventListener('close',idle)
+
+function scaled(x,y,scale,draw) {
+  ctx.save()
+  ctx.translate(Math.round(x),Math.round(y))
+  ctx.scale(scale,scale)
+  draw()
+  ctx.restore()
+}
+
+function drawItem(id,x,y,scale=1) {
+  const display = scale===.85 || scale===.9
+  scaled(x,y,scale>=.8 && scale<=1.05?1:scale/.85,()=>{
+    if(display && y===85 && (scale===.85 || g.decision===null || g.decision===0)) {
+      box(-11,-30,22,30,'#332541')
+      box(-10,-2,20,2,'#634362')
+    }
+    itemArt[id](display?beat:0)
+  })
+}
+
+function shadow(t) {
+  box(-10,-1,21,1,ink)
+  panel(-9,-21,16,21,ink,violet)
+  disk(-2,-18,8,violet)
+  disk(-2,-18,7,ink)
+  box(-7,-20,12,17,ink)
+  box(-6,-23,7,2,'#65549a')
+  box(-8,-21,3,5,'#65549a')
+  for(const x of [-5,0]) box(x,-18,2,t===7?1:5,white)
+  const up=t===3 || t===4?2:0
+  box(6,-10-up,3,4,ink)
+  panel(3,-16-up,8,8,white)
+  box(6,-14-up,2,4,red)
+  box(5,-13-up,1,1,red)
+}
+
+// A cork lifted by a long, slow yawn.
+function yawns(t) {
+  const lift = [4,4,3,2,1,0,0,0,1,2,3,4][t]
+  panel(-7,-21,14,6,teal)
+  panel(-10,-18,20,18,teal)
+  panel(-9,-17,18,15,aqua,aqua)
+  box(-6,-20,12,6,aqua)
+  box(-8,-14,2,9,white)
+  box(-6,-3,5,1,white)
+  box(-6,-16,2,2,white)
+  box(7,-13,1,10,'#56bfc9')
+  for(const x of [-5,2]) {
+    box(x,-14,4,2,ink)
+    box(x-1,-15,1,2,ink)
+    box(x,-11,3,1,'#ff9486')
+  }
+  disk(0,-7,2+Math.floor(lift/2),ink)
+  box(-2,-6+Math.floor(lift/2),5,1,red)
+  box(-1,-5+Math.floor(lift/2),3,1,'#ff9486')
+  box(-4,-20-lift,8,lift,'#c9b4ea')
+  box(-2,-20-lift,3,lift,white)
+  panel(-9,-24-lift,18,5,honey)
+  box(-7,-23-lift,14,1,butter)
+  for(let x=-5;x<8;x+=4) box(x,-22-lift,2,2,wood)
+}
+
+function shoe(x,y) {
+  panel(x,y-12,10,11,'#c66a39')
+  panel(x+4,y-8,11,8,wood)
+  box(x+2,y-8,6,5,'#c66a39')
+  box(x+1,y-11,8,3,honey)
+  box(x+2,y-11,6,2,ink)
+  box(x+8,y-6,6,3,'#c66a39')
+  box(x+10,y-6,3,1,butter)
+  box(x+1,y-7,2,4,honey)
+  for(const j of [0,2]) box(x+6+j,y-9+j,3,1,white)
+  box(x+1,y-3,13,1,honey)
+  box(x,y-2,6,2,ink)
+  box(x+8,y-2,6,2,ink)
+}
+
+function shoes(t) {
+  const step = [13,13,10,5,1,0,0,0,3,8,12,13][t]
+  shoe(-11,-(13-step))
+  shoe(-4,-step)
+  const x=step===13?5:-10
+  if(step===13 || !step) {
+    box(x,-2,6,2,butter)
+    box(x+1,-5,2,2,white)
+    box(x+4,-8,2,3,butter)
+  }
+}
+
+function pudding(x,y) {
+  panel(x-7,y-10,15,10,honey)
+  box(x-6,y-8,11,6,butter)
+  box(x-5,y-7,2,4,white)
+  panel(x-9,y-12,19,5,wood)
+  box(x-7,y-11,13,1,honey)
+}
+
+function spoon(x,y) {
+  for(let j=0;j<6;j++) box(x+Math.floor(j/2),y+2*j,2,3,aqua)
+  disk(x,y,3,ink)
+  disk(x,y,2,'#8ba8c5')
+  box(x-1,y-1,2,2,white)
+}
+
+function lid(t) {
+  const near = [3,3,2,1,0,0,0,0,1,2,3,3][t]
+  pudding(-2,0)
+  disk(-2,-16,9,ink)
+  disk(-2,-16,8,'#ff8764')
+  disk(-2,-15,7,red)
+  for(const x of [-7,0]) {
+    panel(x,-22,4,5,white,white)
+    box(x+2,-21,2,3,ink)
+  }
+  disk(-2,-13,1+near,ink)
+  if(near>=2) {
+    box(-4,-14,5,1,white)
+    box(-4,-12,5,2,'#ff7f79')
+    box(-11,-25,2,3,butter)
+    box(-8,-28,2,4,white)
+    box(-4,-27,1,2,butter)
+  }
+  spoon(8-near,-25+near)
+}
+
+// Three poses. Tilt the fingertips further than the cuff.
+function hat(t) {
+  panel(-11,-5,22,5,'#b5643a')
+  panel(-8,-12,16,10,'#b5643a')
+  box(-6,-11,11,2,honey)
+  box(-2,-12,5,2,ink)
+  box(-7,-7,14,3,'#ed4647')
+  box(-5,-7,3,3,butter)
+  box(-9,-3,18,1,honey)
+  const wave = [1,1,0,-1,-1,0,1,1,0,-1,0,0][t]
+  for(let i=0;i<6;i++) {
+    const x=wave*Math.floor(i/2)+(i%2?0:-2)
+    box(x-2,-13-i,7,1,ink)
+    box(x-1,-13-i,5,1,i%2?aqua:violet)
+  }
+  // Move the upper rows as whole pixels, keeping the cuff on the spring.
+  const glove = [
+    '.....##...',
+    '..##.##.##',
+    '..##.##.##',
+    '..##.##.##',
+    '...#######',
+    '##.#######',
+    '##########',
+    '.########.',
+    '..#######.',
+    '...#####..'
+  ]
+  for(const edge of [1,0]) for(let i=0;i<glove.length;i++) {
+    const x=wave*(2+Math.floor((9-i)/3))-5
+    for(let j=0;j<glove[i].length;j++) if(glove[i][j]==='#') {
+      box(x+j-edge,-29+i-edge,1+2*edge,1+2*edge,edge?ink:white)
+    }
+  }
+  panel(-4+2*wave,-20,8,4,aqua)
+  for(const x of [-10,9]) box(x,-24,1,4,butter)
+}
+
+function plant(x,y) {
+  box(x-1,y-12,3,9,dark)
+  for(const s of [-1,1]) {
+    disk(x+s*4,y-10,3,ink)
+    disk(x+s*4,y-10,2,leaf)
+    box(x+s*5-1,y-12,3,1,butter)
+    box(x+s*2-1,y-9,3,2,'#4aa75e')
+  }
+  panel(x-4,y-6,9,6,red)
+  panel(x-6,y-7,13,4,honey)
+  box(x-3,y-3,2,2,butter)
+}
+
+function umbrella(t) {
+  box(8,-21,2,18,butter)
+  box(5,-4,4,2,honey)
+  box(5,-6,2,3,honey)
+  box(-1,-29,2,4,ink)
+  for(let j=0;j<7;j++) {
+    const w = [4,7,9,10,11,11,11][j]
+    box(-w,-27+j,w*2,1,ink)
+    box(-w+1,-27+j,w*2-2,1,violet)
+    box(-2-Math.floor(j/2),-27+j,4+j,1,'#ecb2fc')
+  }
+  for(const x of [-11,-4,4]) {
+    box(x,-21,7,2,'#6544aa')
+    box(x+1,-21,5,1,violet)
+  }
+  for(const [x,r] of [[-6,2],[-2,3],[3,2]]) {
+    disk(x,-18,r,ink)
+    disk(x,-18,r-1,'#7184af')
+    box(x-1,-19,2,1,'#a2b6d6')
+  }
+  plant(-2,0)
+  for(const x of [-6,-2,3]) box(x,-15+(t+2*x+12)%4,2,2,'#52eaff')
+}
+
+function purse(x,y) {
+  disk(x,y-10,11,ink)
+  disk(x,y-10,10,red)
+  disk(x,y-9,8,'#ae3446')
+  panel(x-11,y-19,23,5,honey)
+  for(const dx of [-3,3]) disk(x+dx,y-20,3,butter)
+  disk(x,y-9,6,wood)
+  disk(x,y-9,5,honey)
+  box(x-3,y-12,2,5,butter)
+  box(x,y-12,2,7,wood)
+  star(x+9,y-19,white)
+}
+
+function doze(x,y,skin='#ffbe82') {
+  box(x-8,y-24,15,4,skin)
+  for(const dx of [-7,1]) box(x+dx,y-21,5,1,ink)
+  disk(x,y-19,2,ink)
+  for(const [a,b,r] of [[5,-18,2],[11,-22,3],[16,-30,5]]) {
+    disk(x+a,y+b,r,white)
+    disk(x+a,y+b,r-1,aqua)
+    box(x+a-1,y+b-1,2,1,white)
+  }
+}
+
+function wearing(x,y,id) {
+  person(x,y,id)
+  drawItem(4,x,y-31)
+}
+
+function shod(x,y) {
+  person(x,y,3)
+  shoe(x-12,y)
+  shoe(x+2,y-3)
+}
+
+// Yesterday's souvenir fits between the stall and the lamp, x=46..90.
+function drawTrace(last) {
+  idle()
+  const board=document.querySelector('#board')
+  board.hidden = !last || last[2]!==0 || last[1]===0
+  // While packing up at night the owner has no counter. Put the sample in hand.
+  if(g.decision===2 && g.phase!=='end') {
+    panel(-57,95,19,4,honey)
+    drawItem(g.item,-50,95,.9)
+  }
+  if(!last) return
+  const [item,truth,decision]=last
+  box(49,105,38,2,'#54243e55')
+  if(decision===0 && truth!==0) {
+    for(const x of [50,82]) {
+      panel(x,69,5,37,wood)
+      box(x+1,85,1,20,honey)
+    }
+    panel(46,64,45,22,wood)
+    panel(48,66,41,18,butter,white)
+    for(const x of [49,86]) box(x,67,2,2,wood)
+    board.textContent=stamps.rent[0][lang]
+    board.style.left=(50+6800/canvas.width)+'%'
+    board.style.width=(4100/canvas.width)+'%'
+  } else if(decision===0) {
+    person(60,101,1)
+    person(77,106,2)
+    panel(50,87,12,11,white)
+    box(53,90,6,2,red)
+    box(53,94,4,1,wood)
+  } else if(decision===1) {
+    if(truth===0) person(78,103,1)
+    const x=truth===0?62:68
+    for(const i of [-10,10]) {
+      disk(x+i,100,6,ink)
+      disk(x+i,100,4,honey)
+      disk(x+i,100,2,wood)
+    }
+    panel(x-16,85,32,13,wood)
+    panel(x-17,84,34,5,honey)
+    box(x-14,85,28,2,butter)
+    box(x-13,91,26,2,'#be6941')
+    if(truth===2) for(const dx of [-8,8]) drawItem(item,x+dx,84,.63)
+    if(truth===1) star(x-10,82,white)
+    if(truth===0) panel(67,78,7,9,white)
+  } else if(truth===2) {
+    purse(68,106)
+  } else if(item===4) wearing(67,106,3)
+  else if(item===2) shod(66,106)
+  else {
+    person(60,106,3)
+    drawItem(item,78,item===0?106:99,.8)
+    if(item!==0) panel(67,92,6,5,'#ffcf9a')
+  }
+}
+
+function pigeon(x,y) {
+  box(x-3,y-3,9,3,wood)
+  panel(x-5,y-9,13,8,'#807492')
+  box(x-7,y-8,9,4,'#b4aacc')
+  panel(x+2,y-14,7,9,dark)
+  box(x+5,y-12,2,2,white)
+  box(x+8,y-10,4,2,honey)
+}
+
+function noise(x,y) {
+  for(let i=0;i<4;i++) {
+    box(x+i*2,y-i*2,3,3,butter)
+    box(x+i*2,y+i*2+5,3,3,red)
+  }
+  box(x+4,y+2,8,2,white)
+}
+
+function rain(x,y,w,h) {
+  for(let i=0;i<w;i+=5) {
+    for(let j=i*7%11;j<h-4;j+=11) box(x+i,y+j,2,5,'#65e8ff')
+  }
+  box(x-2,y+h,w+3,3,'#519cb2')
+  for(let i=4;i<w;i+=12) box(x+i,y+h,5,1,white)
+}
+
+function wave(x,y) {
+  panel(x-16,y-21,6,12,red)
+  panel(x-19,y-28,10,11,'#ffca8f')
+  for(let i=0;i<3;i++) box(x-18+i*3,y-30+i%2,2,4,'#ffca8f')
+  box(x-22,y-31,2,5,butter)
+  box(x-14,y-36,2,4,white)
+}
+
+function eat(x,y) {
+  pudding(x-6,y-8)
+  spoon(x+6,y-18)
+  disk(x+1,y-19,2,ink)
+}
+
+// Next door has a smaller, green awning. Leave the packed stall visible at left.
+function nextDoor(item,steady) {
+  panel(27,56,62,51,wood)
+  panel(31,61,54,39,dark)
+  for(let i=0;i<7;i++) panel(23+i*10,50,11,16,i%2?white:teal)
+  if(item===4 && steady) drawItem(4,58,94,1.22)
+  else {
+    person(58,105,3)
+    if(steady) {
+      drawItem(item,39,96)
+      if(item===0) {
+        panel(67,80,12,15,white)
+        for(const y of [83,87,91]) box(69,y,8,2,teal)
+      }
+      if(item===3) noise(74,71)
+      if(item===5) rain(30,65,55,30)
+    } else {
+      if(item===1) doze(58,105,'#ffd399')
+      if(item===3) eat(58,105)
+      if(item===4) wave(58,105)
+      if(item===5) {
+        for(let j=0;j<10;j++) box(34+Math.floor(j/3),68+j*3,11-Math.floor(j/3)*2,3,j%2?violet:'#c39ff4')
+        box(38,62,3,7,butter)
+      }
+    }
+  }
+  panel(25,95,66,14,honey)
+  box(28,97,60,2,butter)
+  if(steady && item!==4) {
+    person(10,110,1)
+    if(item===1) doze(10,110,'#ffcf9a')
+    else person(-8,114,2)
+    if(item===2) noise(74,71)
+  }
+  if(!steady && item===0) {
+    for(let i=0;i<8;i++) box(12+i*4,108+i*7%6,2,2,butter)
+    pigeon(8,110)
+    pigeon(24,115)
+  }
+  if(!steady && item===2) shod(17,113)
+}
+
+function shopStreet(item,truth) {
+  if(truth===0) {
+    if(item===0) {
+      drawItem(0,33,111,1.15)
+      for(let i=0;i<3;i++) person(54+i*19,108-i*3,i+1)
+    }
+    if(item===1) {
+      for(let i=0;i<3;i++) person(29+i*23,104,i+1)
+      panel(15,94,74,17,'#be4960')
+      panel(20,94,64,9,'#ff9677')
+      for(const x of [12,79]) panel(x,87,13,24,red)
+      drawItem(1,54,114,.73)
+    }
+    if(item===2) {
+      person(47,105,2)
+      for(const [x,y] of [[20,102],[39,115],[72,111]]) drawItem(2,x,y,1)
+      noise(86,86)
+    }
+    if(item===3) {
+      person(20,106,1)
+      for(const x of [44,70]) drawItem(3,x,110,1.05)
+      noise(80,84)
+      noise(51,67)
+    }
+    if(item===4) {
+      wearing(37,108,2)
+      wearing(66,112,3)
+      person(92,104,1)
+      wave(92,104)
+    }
+    if(item===5) {
+      rain(-72,55,83,52)
+      person(83,108,2)
+      for(const i of [0,1,2]) scaled(18+i*23,113-i*3,1.4,()=>plant(0,0))
+      drawItem(5,36,94,1)
+    }
+  } else if(item===0 && truth===2) {
+    // The owner has stepped out. Close the serving hatch behind them.
+    panel(-76,55,65,30,dark)
+    for(let i=0;i<4;i++) drawItem(0,-67+i*15,84,.64)
+    for(const x of [25,79]) {
+      panel(x,87,5,23,wood)
+      disk(x+2,86,4,honey)
+    }
+    for(let i=0;i<54;i++) box(27+i,87+Math.round(7*Math.sin(i/17)),1,3,red)
+    person(48,111,0)
+  } else if(item===0) {
+    for(const i of [0,1,2]) drawItem(0,-6+i*10,107-i%2*7,.8)
+    pigeon(67,111)
+  } else if(item===1) {
+    disk(-26,77,4,ink)
+    box(-28,78,5,2,red)
+    for(const x of [-32,-24]) box(x,72,5,2,ink)
+    if(truth===1) drawItem(1,8,109,1.25)
+    else noise(-14,69)
+  } else if(item===2) {
+    if(truth===2) {
+      panel(-7,55,24,52,ink)
+      panel(8,56,10,50,teal)
+      disk(10,83,2,butter)
+      person(51,108,3)
+      panel(36,92,10,13,white)
+    }
+    for(const x of truth===1?[-56,-25,11]:[6]) drawItem(2,x,113,1.1)
+  } else if(item===3) {
+    if(truth===2) eat(-27,96)
+    else scaled(36,109,2,()=>pudding(0,0))
+    noise(-17,61)
+    noise(-13,86)
+  } else if(item===4 && truth===2) {
+    panel(25,44,45,65,wood)
+    panel(28,47,39,59,aqua)
+    person(47,105,0)
+    wave(47,105)
+    wave(-27,96)
+    box(32,51,3,15,white)
+    box(37,51,2,7,white)
+  } else if(item===4) {
+    for(const x of [-62,-36,-10]) drawItem(4,x,111,.98)
+  } else {
+    rain(-76,55,93,54)
+    for(const x of [-62,-26,6]) {
+      if(truth===1) scaled(x+88,112,1.5,()=>plant(0,0))
+      else {
+        panel(x-4,99,9,14,white)
+        panel(x-10,92,21,12,red)
+        panel(x-6,89,13,9,red,red)
+        box(x-6,97,4,3,white)
+        box(x,92,4,4,white)
+      }
+    }
+  }
+}
+
+function cartStreet(item,truth) {
+  if(truth===2) {
+    // The cart and its stock came back. One very sore foot.
+    panel(19,79,21,19,teal)
+    box(20,86,19,4,white)
+    panel(19,96,44,15,'#ffb383')
+    panel(19,91,21,19,'#ffb383')
+    box(30,97,14,13,'#ffb383')
+    for(const x of [52,57]) box(x,97,1,5,wood)
+    panel(38,96,14,9,white)
+    box(43,97,4,7,red)
+    box(40,99,10,3,red)
+    noise(60,85)
+  } else if(truth===0) {
+    if(item===0 || item===1) {
+      for(let i=0;i<3;i++) person(28+i*23,108+i%2*4,i+1)
+      if(item===1) doze(28,108,'#ffcf9a')
+    } else if(item===2) {
+      person(26,111,2)
+      panel(6,87,13,7,'#b96e52')
+      noise(1,72)
+    } else if(item===3) {
+      person(32,108,1)
+      spoon(17,86)
+      panel(43,95,20,14,aqua)
+      box(45,97,16,2,white)
+      box(48,105,9,2,wood)
+    } else {
+      for(const x of [34,70]) {
+        person(x,109,x===34?1:2)
+        if(item===4) wave(x,109)
+        else {
+          for(const a of [-7,1]) {
+            box(x+a,84,4,5,white)
+            box(x+a+1,84,2,2,ink)
+          }
+          scaled(x,107,1.2,()=>plant(0,0))
+        }
+      }
+    }
+  } else if(item===0) {
+    for(const i of [0,1,2]) pigeon(29+i*19,108+i%2*6)
+  } else if(item===1) {
+    doze(-21,96)
+    drawItem(1,30,110,1.25)
+  } else if(item===2) {
+    scaled(20,110,1,()=>{
+      ctx.scale(-1,1)
+      shoes(0)
+    })
+    box(43,105,17,2,white)
+    box(45,99,9,2,butter)
+    box(56,94,18,2,white)
+  } else if(item===3) {
+    person(59,108,1)
+    drawItem(3,42,110,1.12)
+    pigeon(-48,85)
+  } else if(item===4) {
+    wearing(51,110,2)
+    noise(62,62)
+  } else {
+    // A fern, finally on its feet.
+    scaled(47,111,2,()=>plant(0,0))
+    for(const s of [-1,1]) for(let i=0;i<5;i++) {
+      const x=47+s*i*3, y=84-i*5
+      box(x-2,y-3,5,8,dark)
+      box(x-5,y-3,10,4,leaf)
+      box(x-2,y-2,4,3,teal)
+    }
+    star(22,74,butter)
+    star(69,60,white)
+  }
+}
+
+// The book crops to x=-78..101 and y=28..115. Use the same tableau there.
+function drawWednesday({item,truth,decision}) {
+  if(decision===0) shopStreet(item,truth)
+  else if(decision===1) cartStreet(item,truth)
+  else if(truth!==2) nextDoor(item,truth===0)
+  else {
+    panel(10,60,52,49,wood)
+    panel(12,62,48,45,honey)
+    for(const x of [14,54]) box(x,64,4,41,wood)
+    box(11,81,50,6,wood)
+    panel(17,65,38,39,'#393455',butter)
+    for(const x of [20,50]) for(const y of [68,99]) box(x,y,2,2,honey)
+    drawItem(item,36,101,1.08)
+    scaled(77,110,1.35,()=>purse(0,0))
+  }
+}
+</script>
+<script>
+const $ = selector => document.querySelector(selector)
+const storageKey = 'they-said-theyd-buy-it-v1'
+// Every tab shares one save with the collection and the latest round, and keeps its own round for itself.
+// The browser may refuse either, also just for being asked, so they are only named inside a try.
+const shared = () => localStorage
+const own = () => sessionStorage
+function read(storage) {
+  try { return storage().getItem(storageKey) } catch { return null }
+}
+function write(storage, text) {
+  try { storage().setItem(storageKey, text); return true } catch { return false }
+}
+// What a reload brings back.
+const saved = () => read(own) ?? read(shared)
+let {lang, book, g, owed} = unpack(saved())
+// The name of the line that says what could be lost, or '' when all is well.
+let unsaved = ''
+let hint = 0
+let page = 0
+// Presses before this moment belong to the screen that has just gone.
+let ready = 0
+function settle() { ready = performance.now()+400 }
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const timeslot = {morning:0, ask:1, heard:1, choose:1, dusk:2, night:3, reply:3, change:3, end:4}
+const pages = ['book','said','wednesdays']
+const t = pair => pair[lang]
+const label = name => t(labels[name])
+const isHard = topic => Number(g.hard.includes(topic))
+const question = leading => {
+  const topic = g.order[g.turn]
+  return t(items[g.item].questions[topic][leading ? 1+isHard(topic) : g.wording[topic]*3])
+}
+const words = card => card.leading
+  ? t(items[g.item].quotes[card.topic][isHard(card.topic)])
+  : t(items[g.item][secondTelling(g,card.topic) ? 'facts2' : 'facts'][factIndex(g,card.topic)])
+const wednesdayCount = () => `${label('wednesdays')} ${book.wednesdays.length} / ${ITEMS*3}`
+
+// Another tab may have saved since. Its collection is always kept. What this tab has just changed, 'round' or
+// 'language', replaces what the shared save had.
+function save(changed) {
+  const text=read(shared)
+  const other=text===null ? {lang,book,g} : unpack(text)
+  book=join(book,other.book)
+  if(owed!=='round') owed=changed ?? owed
+  const [all,day] = owed==='round' ? [book,g] : [join(other.book,book),other.g]
+  const kept=write(shared, pack(owed ? lang : other.lang,all,day))
+  owed=kept ? undefined : owed ?? 'book'
+  // What is owed goes into the copy itself, so neither is ever there without the other.
+  const here=write(own, pack(lang,book,g,owed))
+  // An old copy must not win over the shared save after a reload.
+  if(kept && !here && !isThisRound(read(own))) try { own().removeItem(storageKey) } catch { /* Then there is no copy either. */ }
+  check()
+}
+
+const isThisRound = text => {
+  const day=unpack(text).g
+  return JSON.stringify([day.dealt,day.moves])===JSON.stringify([g.dealt,g.moves])
+}
+
+// The line goes by what is really in the storage: would a reload bring this round back, and is anything still owed?
+function check() {
+  unsaved=!isThisRound(saved()) ? 'nowhere' : owed ? 'tabOnly' : ''
+  showUnsaved()
+}
+
+function showUnsaved() {
+  const line=$('#unsaved'), before=line.hidden
+  line.hidden=!unsaved
+  line.textContent=unsaved && label(unsaved)
+  if(line.hidden!==before) paint()
+}
+
+function button(action, text=label(action), value='', style='') {
+  return `<button class="${style}" data-action="${action}" data-value="${value}">${text}</button>`
+}
+
+function answerHint() {
+  if (g.phase==='ask') return question(false)
+  if (g.phase==='dusk') return t(hints.dusk[2])
+  const card = g.cards.find((c,i) => !c.used && ['lock','flip'].includes(verdict(g,i)))
+  return card ? words(card) : t(unheard[g.heard.includes(g.objections[g.answers.length]) ? 'dropped' : 'night'])
+}
+
+function replyText() {
+  const {index,result} = g.answers.at(-1)
+  if (result==='flip') return t(replies[['shop','cart','close'][g.decision]])
+  if (result!=='lock') return t(replies[result])
+  const which = [g.queue?'line':'ticket',g.decision===2?'free':'paid',g.decision===0?'regular':'gone']
+  const {topic} = g.cards[index]
+  const {[which[topic]]:line} = {...items[g.item].replies, ...secondTelling(g,topic) && items[g.item].replies2}
+  return t(line)
+}
+
+function decisions() {
+  return choices.map((choice,i)=>i===g.decision?'':button('decide',t(choice),i,'choice')).join('')
+}
+
+function pips(id) {
+  const won=choices.map((_,d)=>book.wednesdays.includes(id*3+d))
+  return `${won.map(on=>`<i class="${on?'on':''}"></i>`).join('')}
+    ${label('wednesdays')} ${won.filter(Boolean).length} / 3`
+}
+
+function dialogue() {
+  const n = g.turn+1
+  const owner = `<b>${label('you')}</b>`
+  const guest = `<b>${label('customer')} ${n}</b>`
+  const next = button('next',label(g.answers.length===2?'result':'next'),'','go')
+  switch(g.phase) {
+    case 'morning':
+      return `<div class="stall">${g.stall.map(([id],i)=>button('item',`<strong>${t(items[id].item)}</strong>
+        <span>${t(items[id].pitch)}</span><span class="pips">${pips(id)}</span>`,i,'item go')).join('')}</div>`
+    case 'ask': {
+      const options = onlyLeading(g)?[1]:g.leadingFirst[g.turn]?[1,0]:[0,1]
+      return `<div class="query"><div class="who"><b>${label('customer')} ${n} / 3</b>${g.from?button('back',label('back'),0,'small'):''}</div>
+        ${options.map(i=>button('ask',question(i),i,'choice')).join('')}</div>`
+    }
+    case 'heard': {
+      const card=g.offer ?? g.cards[g.turn]
+      const same=g.offer?.leading===g.cards[g.turn].leading ? `<small>${label('same')}</small>` : ''
+      const bubble = card.leading
+        ? `<div class="bubble">${owner}<span class="hole" aria-label="${label('torn')}"></span>?</div>
+           <div class="bubble">${guest} ${label('yes')}${same}</div>`
+        : `<div class="bubble">${guest}<span id="speech">${words(card)}</span>${same}</div>`
+      return `<div class="response">${bubble}${next}</div>`
+    }
+    case 'choose':
+      return `<div><b>${label('keepOne')}</b><div class="pair">${[g.cards[g.turn],g.offer].map((card,i)=>
+        button('choose',`<span class="num">${label(i?'second':'first')}</span><span class="words">${words(card)}</span>`,
+        i,`card ${card.leading?'gold':'fact'}`)).join('')}</div></div>`
+    case 'dusk':
+    case 'change':
+      return `<div class="decide"><div>${decisions()}</div><b>${label('decide')}</b></div>`
+    case 'night': {
+      const i=g.answers.length
+      return `<div class="response"><div class="bubble slip"><b>${label('objection')} ${i+1} / 2</b>
+        ${t(items[g.item].challenges[g.decision][g.objections[i]])}</div>${button('answer',label('pass'),-1,'minor')}</div>`
+    }
+    case 'reply': {
+      const {result} = g.answers.at(-1)
+      const controls = result==='flip'
+        ? `<div class="row">${button('change')}${button('next',label('keep'))}</div>` : next
+      return `<div class="response"><div class="bubble"><b>${label('machine')}</b>${replyText()}</div>${controls}</div>`
+    }
+    case 'end': {
+      const badge=stamp(g)
+      const isNew=book.gained===g.day
+      const full=badge==='piece' && isNew && book.pieces.length===3
+      const result=full?'full':badge
+      const line = result==='piece' ? (isNew ? pieceLines : pieceAgain)[g.decision] : stamps[result][1]
+      const why = typeof reasons[result][0]==='string' ? reasons[result] : reasons[result][g.truth]
+      const name = result==='piece' ? `<span class="slots">${pieces.map((p,i)=>
+        `<span class="${i===g.decision?'inked':''}">${i===g.decision?t(p):''}</span>`).join('')}</span>` : t(stamps[result][0])
+      return `<div class="ending"><div class="mark ${result}">${result==='piece'||full?`<b>${label('machine')}:</b>`:''}<span>${name}</span><small>${t(line)}</small></div>
+        <div><strong>${t(items[g.item].endings[g.truth][g.decision])}</strong><small class="why">${t(why)}</small></div>
+        ${button('replay',label('replay'),'','go')}</div>`
+    }
+  }
+}
+
+// A second answer that differs lies on top of the first until the player keeps one of them.
+const isOffered = i => g.phase==='heard' && i===g.turn && g.offer && g.offer.leading!==g.cards[i].leading
+
+function cardSlot(i) {
+  const c=isOffered(i) ? g.offer : g.cards[i]
+  const number=`<span class="num">0${i+1}</span>`
+  if(!c || g.phase==='choose' && i===g.turn) return `<div class="empty">${number}</div>`
+  const latest=g.answers.at(-1)
+  const cut=c.used==='cut'
+  const key=g.phase==='end' && i===decisive(g)
+  const returned=g.phase==='reply' && latest.index===i && latest.result==='return'
+  // On the result a card keeps its mark, also when it came back unused.
+  const status=isOffered(i) ? 'second' : c.used || (returned || g.phase==='end' && g.answers.some(a=>a.index===i)) && 'return'
+  const text = cut ? label('yes') : words(c)
+  const cls=`card ${c.leading?'gold':'fact'} ${c.used||''} ${returned?'returned':''}`
+  const inner=`${number}<span class="words">${text}</span>`
+  if(g.phase==='night' && !c.used) return button('answer',inner,i,cls)
+  const again = actions(g).some(([action]) => action === 'again')
+  const slot=`<div class="${cls}">${inner}
+    ${again?button('again',`<span>${label('again')}</span> <span>${label('once')}</span>`,i,'small'):''}
+    ${status?`<span class="status">${label(status)}</span>`:''}</div>`
+  if(isOffered(i)) return `<div class="under ${g.cards[i].leading?'on-gold':''}">${slot}</div>`
+  return key ? `<div class="key"><em>${label(g.decision===g.truth?'settled':'wrong')}</em>${slot}</div>` : slot
+}
+
+function sceneEffect() {
+  if(g.phase==='reply' && g.answers.at(-1).result==='cut') {
+    const card=g.cards[g.answers.at(-1).index]
+    return `<div class="scrap">${label('you')} &larr; “${words(card)}”</div>
+      <div class="yes">${label('yes')}</div><div class="blade"></div>`
+  }
+  return ''
+}
+
+let walking
+function paint(offset=0, drop=0) {
+  drawMarket(g,timeslot[g.phase],offset,drop,g.phase==='morning'?book.last:null)
+}
+
+// At sunset: what nobody has told us, or else the question that decides. A fact counts as heard
+// even when the player gave its card up for a gold one.
+function missingHint() {
+  const topics=[0,1,2].filter(topic=>!g.heard.includes(topic))
+  if(!topics.length) return t(items[g.item].duskHint)
+  return t(unheard.before)+topics.map(i=>t(unheard.topics[i])).join(', ')+t(unheard.after)
+}
+
+function rail() {
+  const here = onlyLeading(g) ? null : hints[g.phase]
+  const description=hint===3 ? answerHint() : hint ? here[hint-1] ? t(here[hint-1]) : missingHint() : ''
+  const caption = g.phase==='morning' ? label('stall') : g.decision===null ? label('hand') : t(choices[g.decision])
+  return `<strong>${caption}</strong>${hint?`<span>${description}</span>`:''}
+    ${here?button('hint',label(['hint','hint','answer','hide'][hint]),'','small'):''}
+    ${['morning','end'].includes(g.phase)?button('book',wednesdayCount(),2,'go small'):''}`
+}
+
+// Everything that counts the collection. Another tab can add to it without disturbing this one.
+function showCounts() {
+  $('#collection').innerHTML=label('book')+pieces.map((p,i)=>`<span class="${book.pieces.includes(i)?'inked':''}">${book.pieces.includes(i)?`<span>${t(p)}</span>`:''}</span>`).join('')
+  $('#collection').setAttribute('aria-label',`${label('book')} ${book.pieces.length} / 3`)
+  const count=$('#rail [data-action=book]')
+  if(count) count.textContent=wednesdayCount()
+  document.querySelectorAll('.pips').forEach((node,i)=>{ node.innerHTML=pips(g.stall[i][0]) })
+}
+
+function render(focus, animate) {
+  document.documentElement.lang=lang?'ko':'en'
+  document.title=t(title)
+  document.body.dataset.phase=g.phase
+  $('#language').textContent=lang?'English':'한국어'
+  $('#time').textContent=t(times[timeslot[g.phase]])
+  $('#effect').innerHTML=sceneEffect()
+  $('#play').innerHTML=dialogue()
+  $('#rail').innerHTML=rail()
+  showCounts()
+  $('#hand').innerHTML=[0,1,2].map(cardSlot).join('')
+  cancelAnimationFrame(walking)
+  paint()
+  if(focus) $(focus)?.focus({preventScroll:true})
+  if (!animate || motion.matches) return
+  if(g.phase==='ask') {
+    const start=performance.now()
+    function step(now) {
+      const left=Math.max(0,1-(now-start)/420)
+      paint(Math.round(50*left),g.turn===0 && !g.retry ? Math.round(34*left*left) : 0)
+      if(left) walking=requestAnimationFrame(step)
+    }
+    walking=requestAnimationFrame(step)
+  }
+  if(g.phase==='heard' && (!g.offer || isOffered(g.turn))) {
+    const c=g.offer ?? g.cards[g.turn]
+    const source=$(c.leading?'.hole':'#speech')
+    const dest=$('#hand').children[g.turn].querySelector('.words')
+    fly(source,dest,c.leading?question(true):words(c),c.leading)
+  }
+}
+
+function fly(from,to,text,gold) {
+  const a=from.getBoundingClientRect(), b=to.getBoundingClientRect()
+  const paper=document.createElement('div')
+  paper.className='flight'+(gold?' gold':'')
+  paper.textContent=text
+  document.body.append(paper)
+  const pos=rect=>`translate(${rect.x+rect.width/2}px,${rect.y+rect.height/2}px) translate(-50%,-50%)`
+  const animation=paper.animate([
+    {transform:pos(a)}, {transform:pos(a)+' rotate(-6deg)',offset:.26},
+    {transform:pos(b)+' rotate(3deg)'}, {transform:pos(b),opacity:0}
+  ],{duration:830,easing:'ease-in-out'})
+  animation.onfinish=()=>paper.remove()
+}
+
+// The stamp book. A real Wednesday is painted on the main canvas and copied small.
+function openPage(next) {
+  page=next
+  const tab=(name,i)=>`<button class="small" data-action="book" data-value="${i}" ${i===page?'aria-current="page"':''}>${label(name)}</button>`
+  $('#book').innerHTML=`<div class="top"><h2 id="book-title"></h2>
+    ${button('shut',label('hide'),'','small')}</div>
+    <nav>${pages.map(tab).join('')}</nav>
+    <div id="page" tabindex="0"></div><div id="more" aria-hidden="true"></div>`
+  fillPage()
+  $('main').inert=true
+  if(!$('#book').open) $('#book').showModal()
+  $('#page').onscroll=showMore
+  showMore()
+  $('#book [aria-current]').focus()
+}
+
+// Only the title and the page itself, so another tab can add to an open book without moving anything.
+function fillPage() {
+  const box=$('#page'), top=box.scrollTop
+  $('#book-title').textContent=page===2?wednesdayCount():label(pages[page])
+  box.innerHTML=[stampPage,saidPage,wednesdayPage][page]()
+  box.scrollTop=top
+  showMore()
+  if(page!==2) return
+  for(const small of document.querySelectorAll('#page canvas')) {
+    const cell=Number(small.dataset.cell), d=cell%3
+    drawMarket({item:Math.floor(cell/3),truth:d,decision:d,phase:'end',answers:[]},4,0,0,null)
+    small.width=180
+    small.height=88
+    small.getContext('2d').drawImage(canvas,Math.ceil(canvas.width/2)-78,28,180,88,0,0,180,88)
+  }
+  paint()
+}
+
+// The page has to be free before the book closes, or the browser cannot give the focus back to it.
+function shut() {
+  settle()
+  $('main').inert=false
+  $('#book').close()
+}
+
+// An arrow over the last row for as long as something is still below it.
+function showMore() {
+  const box=$('#page')
+  if(box) $('#more').classList.toggle('on',box.scrollTop+box.clientHeight<box.scrollHeight-4)
+}
+
+function stampPage() {
+  const blank=`<li class="blank" aria-label="${label('blank')}"></li>`
+  return `<ol class="slots">${pieces.map((p,i)=>book.pieces.includes(i)?`<li class="inked">${t(p)}</li>`:blank).join('')}</ol>
+    <ul class="stamps">${badges.map((name,i)=>book.stamps.includes(i)
+      ? `<li><strong>${t(stamps[name][0])}</strong><small>${t(stamps[name][1])}</small></li>`:blank).join('')}</ul>`
+}
+
+function saidPage() {
+  if(!book.said.length) return `<p>${label('saidEmpty')}</p>`
+  return `<ul class="said">${book.said.map(n=>`<li><b>${label('customer')}: ${label('you')}</b>
+    <q>${t(items[Math.floor(n/6)].quotes[Math.floor(n/2)%3][n%2])}</q></li>`).join('')}</ul>`
+}
+
+function wednesdayPage() {
+  return items.map((item,id)=>`<h3>${book.items.includes(id)?t(item.item):'?'}</h3>
+    <ul class="week">${choices.map((choice,d)=>`<li><b>${t(choice)}</b>${book.wednesdays.includes(id*3+d)
+      ? `<canvas data-cell="${id*3+d}" aria-hidden="true"></canvas><small>${t(item.endings[d][d])}</small>`
+      : `<div class="blank" role="img" aria-label="${label('blank')}"></div>`}</li>`).join('')}</ul>`).join('')
+}
+
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('button')
+  if(!btn || performance.now()<ready) return
+  const action=btn.dataset.action
+  const value=Number(btn.dataset.value)
+  if(action==='book') {
+    if(!$('#book').open) settle()
+    openPage(value)
+    return
+  }
+  if(action==='shut') {
+    shut()
+    return
+  }
+  document.querySelectorAll('.flight').forEach(node=>node.remove())
+  if(action==='language') {
+    lang=1-lang
+    save('language')
+    render('#language',false)
+    return
+  }
+  if(action==='hint') {
+    hint=(hint+1)%4
+    render('[data-action=hint]',false)
+    return
+  }
+  hint=0
+  const oldCard=action==='answer' && value>=0 ? btn.getBoundingClientRect() : null
+  if(action==='replay') {
+    book.day++
+    g=begin(deal(book.day,book))
+  } else {
+    advance(g,action,value)
+    record(book,g)
+  }
+  save('round')
+  settle()
+  // Only a lone button takes the focus. At a choice it stays on the panel, one Tab away.
+  const lone=['heard','end'].includes(g.phase) || g.phase==='reply' && g.answers.at(-1).result!=='flip'
+  render(lone?'#play button':'#play',true)
+  if(oldCard && !motion.matches) {
+    const card=$('#hand').children[value]
+    const scene=canvas.getBoundingClientRect()
+    const dx=scene.width/2+47*scene.height/124-oldCard.x-oldCard.width/2
+    const dy=scene.height*.7-oldCard.y-oldCard.height/2
+    const result=g.answers.at(-1).result
+    const slot=`translate(${dx}px,${dy}px) scale(.25)`
+    if(result==='cut') {
+      // Send the intact gold paper in. Only the customer's words come back.
+      const paper=btn.cloneNode(true)
+      paper.inert=true
+      paper.classList.add('entry')
+      Object.assign(paper.style,{left:oldCard.x+'px',top:oldCard.y+'px',width:oldCard.width+'px',height:oldCard.height+'px'})
+      document.body.append(paper)
+      paper.animate([{transform:'none'},{transform:slot,offset:.78},
+        {transform:slot+' scaleY(.05)'}],{duration:510,easing:'ease-in'}).onfinish=()=>paper.remove()
+      card.animate([{opacity:0},{opacity:1}],{delay:490,duration:260,fill:'backwards'})
+    } else {
+      card.animate([{transform:'none'}, {transform:slot,offset:.5},
+        {transform:'none'}],{duration:650,easing:'ease-in-out'})
+      if(result==='flip') card.querySelector('.words').animate(
+        [{transform:'none',offset:0},{transform:'none',offset:.42},{transform:'rotate(180deg)'}],650)
+    }
+  }
+})
+
+// The painted items are second pointer targets for the same keyboard buttons.
+canvas.addEventListener('click',event=>{
+  if(g.phase!=='morning') return
+  const x=(event.offsetX-canvas.clientWidth/2)*124/canvas.clientHeight
+  const y=event.offsetY*124/canvas.clientHeight
+  if(x>=-43 && x<23 && y>=52 && y<=90) document.querySelectorAll('.item')[Math.floor((x+43)/22)].click()
+})
+$('#book').addEventListener('click',event=>{ if(event.target===$('#book') && performance.now()>=ready) shut() })
+// Escape says "cancel" before the book closes and "close" a moment after.
+for(const type of ['cancel','close']) $('#book').addEventListener(type,()=>{ $('main').inert=false })
+window.addEventListener('resize',()=>{ paint(); showMore() })
+// Two tabs can save at the same moment without seeing each other. Whoever hears of a save with
+// something missing puts it back.
+window.addEventListener('storage',event=>{
+  // Whatever changed, there may be room now.
+  if(unsaved) save()
+  if(event.key!==storageKey || event.newValue===null) return
+  const theirs=unpack(event.newValue).book
+  const more=collected.some(key=>theirs[key].some(n=>!book[key].includes(n)))
+  book=join(book,theirs)
+  showCounts()
+  if(more && $('#book').open) fillPage()
+  if(collected.some(key=>book[key].length>theirs[key].length)) save()
+  else check()
+})
+// The last chances to save what could not be saved before.
+document.addEventListener('visibilitychange',()=>{ if(unsaved) save() })
+window.addEventListener('pagehide',()=>{ if(unsaved) save() })
+save()
+render(null,false)
+</script>
+</html>
