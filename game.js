@@ -279,9 +279,14 @@ function tellings(item, decision, topic, mark) {
 }
 
 // seen: things from finished days. last: the thing to leave out, unless it is the only one.
-function nextDoorPlan(seen, last) {
+// shown: the plans that came already. None comes again before all with its kind of answer did.
+function nextDoorPlan(seen, last, shown = new Set()) {
   const kind = pick(['pass', 'heard', 'guess'])
-  const { decision, marks, answer } = pick(planList.filter(plan => planKind(plan) === kind))
+  const all = planList.filter(plan => planKind(plan) === kind)
+  if (all.every(plan => shown.has(plan))) all.forEach(plan => shown.delete(plan))
+  const plan = pick(all.filter(plan => !shown.has(plan)))
+  shown.add(plan)
+  const { decision, marks, answer } = plan
   const others = seen.filter(item => item !== last)
   const item = others.length ? pick(others) : last
   const cards = [...marks].map((mark, topic) => pick(tellings(item, decision, topic, mark)))

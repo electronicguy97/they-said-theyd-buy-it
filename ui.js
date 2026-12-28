@@ -18,6 +18,7 @@ let unsaved = ''
 let hint = 0
 // Next door's plan while the player looks at one. No save knows of it, and the finished day under it stays as it is.
 let visit = null
+const shownPlans = new Set() // next door, until the page is loaded again
 let page = 0
 // Presses before this moment belong to the screen that has just gone.
 let ready = 0
@@ -423,7 +424,7 @@ document.addEventListener('click',e=>{
   if(['visit','judge','leave'].includes(action)) {
     // None of this is a move in the day, so nothing is saved.
     if(action==='judge') visit.pressed=value
-    else visit=action==='visit' ? nextDoorPlan(book.items,(visit ?? g).item) : null
+    else visit=action==='visit' ? nextDoorPlan(book.items,(visit ?? g).item,shownPlans) : null
     settle()
     render(visit?'#play':'[data-action=visit]',true)
     return

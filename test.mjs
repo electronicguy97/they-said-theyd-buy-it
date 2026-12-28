@@ -22,7 +22,7 @@ const root=fileURLToPath(new URL('.',import.meta.url))
 const url=new URL('index.html',import.meta.url).href
 const builtUrl=new URL(encodeURIComponent(oneFile),import.meta.url).href
 const started=Date.now()
-const timeout=setTimeout(()=>{console.error('Test exceeded 58 seconds'); process.exit(1)},58000)
+const timeout=setTimeout(()=>{console.error('Test exceeded 150 seconds'); process.exit(1)},150000)
 const orders=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]
 // Truth, then the rolls for the queue and the festival. These are all the different days.
 const days=[[0,true,false],[1,true,true],[1,true,false],[2,true,true],[2,true,false],[2,false,true],[2,false,false]]
@@ -353,6 +353,19 @@ function nextDoorChecks() {
       assert.deepEqual(got.cards.map(c=>c.topic),{0:[1,2,0],.999:[0,1,2],.5:[2,0,1]}[seats[0]])
     }
   })))
+  // A plan does not come again before all with its kind of answer did, whatever the item. Then only that kind starts over.
+  for(let n=0;n<200;n++) {
+    const shown=new Set(), rounds={pass:[],heard:[],guess:[]}
+    for(let i=0,last=0;i<120;i++) {
+      const plan=nextDoorPlan([0,1,2,3],last,shown), marks=plan.cards.slice().sort((a,b)=>a.topic-b.topic).map(c=>c.mark).join('')
+      rounds[rules.planKind({...plan,marks})].push(plan.decision+marks)
+      last=plan.item
+    }
+    for(const kind of kinds) for(let i=0,size=of(kind).length;i<rounds[kind].length;i+=size) {
+      const round=rounds[kind].slice(i,i+size)
+      assert.equal(new Set(round).size,round.length,`${kind}: a plan came twice in a round`)
+    }
+  }
   // Only things from finished days, and never the last one twice unless it is the only one.
   for(let n=0;n<600;n++) {
     assert.equal(nextDoorPlan([4],4).item,4)
@@ -1180,6 +1193,22 @@ const faults=[
       assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#hand .words')].filter(n=>n.getBoundingClientRect().top+20>innerHeight).length),0,'No text of a card is on the screen')
       assert(await page.evaluate(()=>['#time','#language'].every(n=>$(n).getBoundingClientRect().bottom<=$('#desk').getBoundingClientRect().top)),'The panel covers the top')
     } finally { await page.setViewportSize(size) }
+  }],
+  ["Next door's plans don't come again until all of a kind did, also after it was closed; a reload forgets",async(page,width,language)=>{
+    if(width!==360) return
+    await scene(page,{language,moves:dayDone})
+    const seen={}
+    for(let n=0;n<36;n++) {
+      await press(page,'visit')
+      const [kind,plan]=await page.evaluate(()=>{ const marks=visit.cards.slice().sort((a,b)=>a.topic-b.topic).map(c=>c.mark).join(''); return [planKind({marks,answer:visit.answer}),visit.decision+marks] })
+      ;(seen[kind]??=[]).push(plan)
+      await press(page,'judge',-1)
+      if(n%3===0) await press(page,'leave')
+    }
+    for(const [kind,size] of [['pass',10],['heard',8],['guess',6]]) { const round=(seen[kind]??[]).slice(0,size); assert.equal(new Set(round).size,round.length,`${kind}: ${round}`) }
+    assert(await page.evaluate(()=>shownPlans.size)>0)
+    await page.reload()
+    assert.equal(await page.evaluate(()=>shownPlans.size),0)
   }],
   ["Next door's stall looks the same whatever was decided today",async(page,width,language)=>{
     if(width!==360) return
