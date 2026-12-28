@@ -676,10 +676,10 @@ function decisive(g) {
     return [topic, 2, 0].map(t => g.order.indexOf(t)).find(i => (g.day > 1 || i) && !supports(g, g.order[i], g.decision)) ?? -1
   }
   if (turned.length) return turned.at(-1).index
-  // A shop or a cart is settled by next month, packing up by nobody having paid.
-  const settled = g.order.indexOf(g.truth === 2 ? 1 : 2)
-  if (!g.cards[settled].leading) return settled
-  return g.answers.findLast(a => a.result === 'lock')?.index ?? -1
+  // A shop or a cart is settled by next month, packing up by nobody having paid or by nobody standing in line.
+  const proof = (g.truth !== 2 ? [2] : g.queue ? [1] : [1, 0]).map(t => g.order.indexOf(t)).find(i => !g.cards[i].leading)
+  // Without that the decision was a lucky one, and so it is when nobody said whether a cart that went once was ever paid for.
+  return proof === undefined || g.truth === 1 && !g.heard.includes(1) ? -1 : proof
 }
 
 // Every move the player can make now, as [action, value].
