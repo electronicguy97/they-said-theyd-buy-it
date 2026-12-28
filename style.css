@@ -543,6 +543,20 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   #play { min-height:130px }
   .card,.empty { min-height:120px }
 }
+/* A phone on its side: both buttons in one row under the text, where there is room. */
+@media(min-width:441px) and (max-width:760px) {
+  .ending:has([data-action=visit]) div:nth-child(2) { grid-row:1 }
+  .ending:has([data-action=visit]) .mark { grid-row:1/3 }
+  .after:has([data-action=visit]) { grid-column:1; max-width:none; grid-template-columns:auto auto; justify-content:start }
+}
+@media(max-height:480px) and (min-width:761px) {
+  [data-phase=visit] #scene { height:76px; min-height:76px }
+  [data-phase=visit] #play { min-height:0; padding:6px 14px }
+  .visit,.visit .bubble p,.visit .bubble p:first-child,.needs { font-size:14px; line-height:1.3 }
+  .visit .bubble { padding:5px 12px; margin-block:3px }
+  .needs button { padding:5px 10px }
+  [data-phase=visit] #rail { min-height:0; padding-block:4px }
+}
 @media(max-width:340px) {
   [data-phase=end] #scene { height:150px }
   #unsaved:not([hidden])+#scene { min-height:70px }

@@ -1164,6 +1164,23 @@ const faults=[
       if(!there) assert(await page.evaluate(()=>{ const box=$('#play').getBoundingClientRect(), one=$('[data-action=replay]').getBoundingClientRect(); return one.x>box.x+box.width/2 }),'The only button is not under the stamp')
     }
   }],
+  ["On a phone on its side next door's button makes the result no longer, and next door's cards can be read",async(page,width,language)=>{
+    if(width!==768) return
+    const size=page.viewportSize()
+    try {
+      for(const [w,h] of [[568,320],[600,400],[667,375],[740,360]]) {
+        await page.setViewportSize({width:w,height:h})
+        await scene(page,{language,moves:dayDone})
+        const [one,two]=await page.evaluate(()=>[1,3].map(day=>{ g.day=day; render(null,false); return $('#play').offsetHeight }))
+        assert(two<=one+14,`${w}x${h}: ${two-one} px longer`)
+      }
+      await page.setViewportSize({width:844,height:390})
+      await scene(page,{language,moves:dayDone})
+      await press(page,'visit')
+      assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#hand .words')].filter(n=>n.getBoundingClientRect().top+20>innerHeight).length),0,'No text of a card is on the screen')
+      assert(await page.evaluate(()=>['#time','#language'].every(n=>$(n).getBoundingClientRect().bottom<=$('#desk').getBoundingClientRect().top)),'The panel covers the top')
+    } finally { await page.setViewportSize(size) }
+  }],
   ["Next door's stall looks the same whatever was decided today",async(page,width,language)=>{
     if(width!==360) return
     await scene(page,{language,moves:dayDone})
