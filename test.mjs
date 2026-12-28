@@ -1047,6 +1047,7 @@ const faults=[
       for(const [width,height] of [[667,375],[740,360],[844,390]]) {
         await page.setViewportSize({width,height})
         await page.evaluate(()=>scrollTo(0,0))
+        assert(await page.evaluate(()=>{ const box=$('#play'), edge=box.getBoundingClientRect().right-parseFloat(getComputedStyle(box).paddingRight); return [...document.querySelectorAll('.item')].every(n=>n.getBoundingClientRect().right<=edge+1 && n.scrollWidth<=n.clientWidth) }),`${width}: a thing is wider than its place`)
         assert(await page.evaluate(line=>[...document.querySelectorAll('#rail span')].find(n=>n.textContent===line).getBoundingClientRect().bottom<=innerHeight,line),`${width}: it is below the screen`)
       }
     } finally { await page.setViewportSize(size) }

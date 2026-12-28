@@ -475,7 +475,9 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
 }
 /* A phone on its side: the three things side by side, so the line about the first morning is on the screen. */
 @media(min-width:600px) and (max-width:760px) and (max-height:480px) {
-  .stall { grid-template-columns:repeat(3,1fr) }
+  .stall { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+  .item { padding-inline:10px }
+  .item .pips { white-space:normal }
 }
 @media(max-width:440px) {
   #sign { font-size:4.9cqh }
