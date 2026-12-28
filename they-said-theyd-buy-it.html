@@ -450,6 +450,8 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   /* A finger gets more room than the button shows: up to the edge of the screen, and 2px to each side. */
   #language,#collection { position:relative }
   #language:after,#collection:after { content:''; position:absolute; inset:-8px -4px -11px }
+  /* A pressed button goes down 3px, and must not leave a finger at the edge of the screen behind. */
+  #language:active:after,#collection:active:after { top:-11px }
   #collection { gap:2px }
   #collection>span { height:16px; width:13px; min-width:0; border-width:1px }
   #collection .inked { padding:0; border-width:1px; background:#a62d2c }

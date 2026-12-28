@@ -834,6 +834,7 @@ const faults=[
     assert.equal((await state(other)).g.phase,'end','A new tab picks up the latest round')
     await press(page,'replay'); await press(page,'item',0); await press(page,'ask',0)
     const mine=await state(page)
+    await other.waitForFunction(day=>book.day>=day,mine.g.day) // it hears of the other tab a moment later
     await press(other,'replay')
     const theirs=await state(other)
     assert(theirs.g.day>mine.g.day,'The day count goes on')
@@ -1436,6 +1437,16 @@ const faults=[
           return {height,top:hit(x,.5),below:hit(x,box.bottom+7),left:hit(box.left-1,box.top+5),right:hit(box.right+1,box.top+5)}
         }))
         for(const one of seen) assert(one.height>=44 && one.top && one.below && one.left && one.right,`${w}: ${JSON.stringify(one)}`)
+        // Pressed at the edge of the screen the button moves away under the finger.
+        for(const y of [0,1]) {
+          for(const [id,done] of [['language',()=>lang],['collection',()=>$('#book').open]]) {
+            await scene(page,{language})
+            const [x,before]=[await page.evaluate(id=>{const b=$('#'+id).getBoundingClientRect(); return b.left+b.width/2},id),await page.evaluate(done)]
+            await page.mouse.click(x,y,{delay:40})
+            assert.notEqual(await page.evaluate(done),before,`${w}: ${id} pressed at ${y}`)
+          }
+          await page.evaluate(()=>shut())
+        }
       }
     } finally { await page.setViewportSize(size) }
   }],
@@ -1443,7 +1454,7 @@ const faults=[
     const line=()=>page.evaluate(()=>{
       openPage(0)
       const none=$('#page .none'), text=none?.textContent, clear=!none || none.getBoundingClientRect().bottom<=$('#page .slots').getBoundingClientRect().top
-      $('#book').close()
+      shut()
       return [text,clear]
     })
     await scene(page,{language})
@@ -1483,7 +1494,7 @@ const faults=[
       const pips=await page.evaluate(()=>[...document.querySelectorAll('.pips i')].slice(0,2).map(n=>getComputedStyle(n).backgroundColor))
       assert.notEqual(pips[0],pips[1])
       for(const n of [0,1,2]) {
-        const tabs=await page.evaluate(n=>{ openPage(n); const all=[...document.querySelectorAll('nav button')].map(b=>getComputedStyle(b).backgroundColor); $('#book').close(); return all },n)
+        const tabs=await page.evaluate(n=>{ openPage(n); const all=[...document.querySelectorAll('nav button')].map(b=>getComputedStyle(b).backgroundColor); shut(); return all },n)
         assert.deepEqual(tabs.map(color=>tabs.filter(c=>c===color).length),[0,1,2].map(i=>i===n?1:2),`${n}: ${tabs}`)
       }
     } finally { await page.emulateMedia({forcedColors:'none',reducedMotion:'reduce'}) }
