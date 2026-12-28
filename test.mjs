@@ -1006,3 +1006,14 @@ const faults=[
     assert.equal((await state(page)).g.phase,'end')
     assert.equal((await turned())[1],'none','Its text is upside down')
   }],
+  ['A screen reader tells the torn hole, whom to ask again and the language',async(page,width,language)=>{
+    const L=k=>shared.labels[k][language]
+    await scene(page,{language,moves:[['item',0],['ask',1]]})
+    assert.equal(await page.getByRole('img',{name:L('torn'),exact:true}).count(),1,'The hole says nothing')
+    await scene(page,{language,moves:[['item',0],['ask',0],['next',0],['ask',0],['next',0],['ask',0],['next',0]]})
+    const names=[]
+    for(const n of [1,2,3]) names.push(await page.getByRole('button',{name:new RegExp(`${L('again')}.*${L('customer')} ${n}`)}).count())
+    assert.deepEqual(names,[1,1,1],'All three sound the same')
+    const [mine,text]=await page.evaluate(()=>[$('#language').lang,$('#language').textContent])
+    assert.equal(mine,text==='English'?'en':'ko')
+  }],

@@ -2597,8 +2597,9 @@ function showUnsaved() {
   if(line.hidden!==before) paint()
 }
 
-function button(action, text=label(action), value='', style='') {
-  return `<button class="${style}" data-action="${action}" data-value="${value}">${text}</button>`
+// name: what a screen reader says instead of the text
+function button(action, text=label(action), value='', style='', name='') {
+  return `<button class="${style}" data-action="${action}" data-value="${value}" ${name && `aria-label="${name}"`}>${text}</button>`
 }
 
 function answerHint() {
@@ -2646,7 +2647,7 @@ function dialogue() {
       const card=g.offer ?? g.cards[g.turn]
       const same=g.offer?.leading===g.cards[g.turn].leading ? `<small>${label('same')}</small>` : ''
       const bubble = card.leading
-        ? `<div class="bubble">${owner}<span class="hole" aria-label="${label('torn')}"></span>?</div>
+        ? `<div class="bubble">${owner}<span class="hole" role="img" aria-label="${label('torn')}"></span>?</div>
            <div class="bubble">${guest} ${label('yes')}${same}</div>`
         : `<div class="bubble">${guest}<span id="speech">${words(card)}</span>${same}</div>`
       return `<div class="response">${bubble}${next}</div>`
@@ -2755,6 +2756,7 @@ function render(focus, animate) {
   document.title=t(title)
   document.body.dataset.phase=g.phase
   $('#language').textContent=lang?'English':'한국어'
+  $('#language').lang=lang?'en':'ko'
   $('#time').textContent=t(times[timeslot[g.phase]])
   $('#effect').innerHTML=sceneEffect()
   $('#play').innerHTML=dialogue()
