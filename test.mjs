@@ -972,6 +972,9 @@ const faults=[
     assert(cards[1].includes(L('wrong')) && !cards.join().includes(L('settled')))
     cards=await hand({truth:0,moves:[['item',0],['ask',1],['next',0],['ask',1],['next',0],['ask',1],['next',0],['decide',0],['answer',-1],['next',0],['answer',-1],['next',0]]})
     assert(!cards.join().includes(L('settled')),'Nothing settled a lucky guess')
+    // Turned over, then changed to what was right: the card changed the mind, and proved no more than that.
+    cards=await hand({truth:0,moves:[...facts,['decide',1],['answer',2],['change',0],['decide',0]]})
+    assert(L('turned') && cards.join().includes(L('turned')) && !cards.join().includes(L('settled')),`The card that changed it says ${cards}`)
   }],
   ['Wednesdays look like something to press, and the three boxes are explained',async(page,width,language)=>{
     await scene(page,{language,moves:[]})
@@ -1039,6 +1042,14 @@ const faults=[
     const [words,over]=await shown()
     assert(words.includes(line),'It is not shown'); assert(over<=0,'It is too wide')
     assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.item')].filter(n=>n.getBoundingClientRect().bottom>innerHeight+scrollY+400).length),0)
+    const size=page.viewportSize()
+    try {
+      for(const [width,height] of [[667,375],[740,360],[844,390]]) {
+        await page.setViewportSize({width,height})
+        await page.evaluate(()=>scrollTo(0,0))
+        assert(await page.evaluate(line=>[...document.querySelectorAll('#rail span')].find(n=>n.textContent===line).getBoundingClientRect().bottom<=innerHeight,line),`${width}: it is below the screen`)
+      }
+    } finally { await page.setViewportSize(size) }
     await page.evaluate(()=>{ advance(g,'item',0); render(null,false) })
     assert(!(await shown())[0].includes(line),'It stays after the choice')
     await scene(page,{language,moves:[]})

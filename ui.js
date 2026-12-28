@@ -181,7 +181,7 @@ function cardSlot(i) {
     ${again?button('again',`<span>${label('again')}</span> <span>${label('once')}</span>`,i,'small',`${label('again')} ${label('once')}: ${label('customer')} ${i+1}`):''}
     ${status?`<span class="status">${label(status)}</span>`:''}</div>`
   if(isOffered(i)) return `<div class="under ${g.cards[i].leading?'on-gold':''}">${slot}</div>`
-  return key ? `<div class="key"><em>${label(g.decision===g.truth?'settled':'wrong')}</em>${slot}</div>` : slot
+  return key ? `<div class="key"><em>${label(g.decision!==g.truth?'wrong':g.changed?'turned':'settled')}</em>${slot}</div>` : slot
 }
 
 function sceneEffect() {

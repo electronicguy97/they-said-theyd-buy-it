@@ -678,7 +678,7 @@ function stamp(g) {
   return g.cards.some(card => card.leading) ? 'fair' : 'piece'
 }
 
-// The card that settled a right decision or shows why it was wrong. -1 when nothing did.
+// The card that settled a right decision, made the player change to it, or shows why it was wrong. -1 when nothing did.
 function decisive(g) {
   // A card may have turned over against an earlier decision, so ask it about the last one.
   const turned = g.answers.filter(a => a.result === 'flip')
@@ -1586,7 +1586,7 @@ const labels = {
   answer: ["Show answer", "답 보기"], hide: ["Close", "닫기"], torn: ["Torn out", "뜯긴 자리"],
   lock: ["Accepted", "통과"], flip: ["Against you", "거꾸로"], cut: ["Cut", "잘림"],
   return: ["Returned", "도로 나옴"], machine: ["Objection machine", "반론 자판기"],
-  settled: ["What settled it", "이걸로 정해졌습니다"], wrong: ["Where it went wrong", "여기서 어긋났습니다"],
+  settled: ["What settled it", "이걸로 정해졌습니다"], turned: ["What changed your mind", "여기서 마음을 바꿨습니다"], wrong: ["Where it went wrong", "여기서 어긋났습니다"],
   book: ["Stamps", "도장첩"], said: ["Things I Said", "내가 한 말"], wednesdays: ["Wednesdays", "수요일 장부"],
   saidEmpty: ["Nothing yet. Keep it that way.", "아직 없습니다. 비워 두셔도 됩니다."],
   tabOnly: ["Can't save. Close this tab and new progress is lost.", "저장이 안 됩니다. 이 탭을 닫으면 새로 한 것이 사라집니다."],
@@ -2721,7 +2721,7 @@ function cardSlot(i) {
     ${again?button('again',`<span>${label('again')}</span> <span>${label('once')}</span>`,i,'small',`${label('again')} ${label('once')}: ${label('customer')} ${i+1}`):''}
     ${status?`<span class="status">${label(status)}</span>`:''}</div>`
   if(isOffered(i)) return `<div class="under ${g.cards[i].leading?'on-gold':''}">${slot}</div>`
-  return key ? `<div class="key"><em>${label(g.decision===g.truth?'settled':'wrong')}</em>${slot}</div>` : slot
+  return key ? `<div class="key"><em>${label(g.decision!==g.truth?'wrong':g.changed?'turned':'settled')}</em>${slot}</div>` : slot
 }
 
 function sceneEffect() {

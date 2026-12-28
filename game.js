@@ -125,7 +125,7 @@ function stamp(g) {
   return g.cards.some(card => card.leading) ? 'fair' : 'piece'
 }
 
-// The card that settled a right decision or shows why it was wrong. -1 when nothing did.
+// The card that settled a right decision, made the player change to it, or shows why it was wrong. -1 when nothing did.
 function decisive(g) {
   // A card may have turned over against an earlier decision, so ask it about the last one.
   const turned = g.answers.filter(a => a.result === 'flip')
