@@ -1044,3 +1044,435 @@ const faults=[
     await scene(page,{language,moves:[]})
     assert(!(await shown())[0].includes(line),'It comes back on a later day')
   }],
+  ['A link has a picture and a description, and the tab an icon',()=>{
+    const html=readFileSync(join(root,'index.html'),'utf8'), base='https://electronicguy97.github.io/they-said-theyd-buy-it/'
+    for(const name of ['name="description"','property="og:title"','property="og:description"','property="og:url"','name="twitter:card"']) assert(new RegExp(`<meta ${name} content="[^"]{5,}">`).test(html),name)
+    const picture=html.match(/property="og:image" content="([^"]+)"/)?.[1]
+    assert(picture?.startsWith(base) && existsSync(join(root,picture.slice(base.length))),'No picture')
+    const png=readFileSync(join(root,picture.slice(base.length)))
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,630])
+    assert(/<link rel="icon" href="data:image\/png;base64,[^"]+">/.test(html),'No icon')
+  }]
+]
+// Put one exact day on the screen by replaying its moves.
+async function scene(page,{language=0,item=0,truth=0,night=[1,2,0],told=[],hard=[0,1,2],moves=[],book:kept={}}) {
+  await page.evaluate(({language,item,truth,night,told,hard,moves,kept})=>{
+    ready=0
+    localStorage.clear(); sessionStorage.clear()
+    lang=language
+    Object.assign(book,emptyBook(),{day:5},kept)
+    g=begin({...deal(5,emptyBook()),stall:[[item,truth],[(item+1)%6,0],[(item+2)%6,0]],order:[0,1,2],queue:true,festival:true,hard,leadingFirst:[false,false,false],wording:[0,0,0],night,swap:0,told})
+    for(const [a,v] of moves) {advance(g,a,v); record(book,g)}
+    save('round')
+    render(null,false)
+  },{language,item,truth,night,told,hard,moves,kept})
+}
+async function faultChecks(browser) {
+  const failed=[]
+  const run=async(name,check,...args)=>{
+    try { await check(...args) } catch(e) { failed.push(name+(args.length>1?` (${args[1]}, ${['en','ko'][args[2]]})`:'')+': '+String(e.message).split('\n').slice(0,4).join(' ').slice(0,420)) }
+  }
+  for(const [name,check] of faults) if(!check.length) await run(name,check)
+  await Promise.all([320,360,768,1200].flatMap(width=>[0,1].map(async language=>{
+    const page=await open(browser,width,{reducedMotion:'reduce'})
+    for(const [name,check] of faults) if(check.length) await run(name,check,page,width,language)
+    await page.context().close()
+  })))
+  assert.equal(failed.length,0,failed.length+' reported faults:\n'+failed.join('\n'))
+  console.log(`Reported faults: ${faults.length} checks at four sizes in two languages`)
+}
+
+// ---- Screens ----
+mkdirSync(join(root,'shots'),{recursive:true})
+const errors=[]
+async function open(browser,width,options={}) {
+  const context=await browser.newContext({viewport:{width,height:{320:568,360:640}[width]??700},offline:true,...options})
+  const page=await context.newPage()
+  page.setDefaultTimeout(4000)
+  page.on('pageerror',e=>errors.push(e))
+  page.on('console',m=>{if(m.type()==='error') errors.push(m.text())})
+  page.on('request',req=>{if(!req.url().startsWith('file:')) errors.push(req.url())})
+  await page.goto(browser.url??url)
+  return page
+}
+const state=page=>page.evaluate(()=>JSON.parse(JSON.stringify({g,book})))
+const settled=page=>page.waitForFunction(()=>performance.now()>=ready)
+const click=async(page,action,value)=>{await settled(page); return page.locator(`[data-action="${action}"]`+(value===undefined?'':`[data-value="${value}"]`)).first().click()}
+
+// Run side by side, and report everything that failed instead of the first.
+async function all(parts) {
+  const failed=(await Promise.allSettled(parts)).filter(r=>r.status==='rejected').map(r=>r.reason)
+  if(failed.length) throw new Error(failed.map(e=>String(e.stack)).join('\n'))
+}
+
+// Collect every panel, card and hint of every path, then measure each different one.
+async function everyScreen(browser,width,language) {
+  const page=await open(browser,width,{reducedMotion:'reduce'})
+  // The line about saving takes room at the top, so measure with it.
+  await page.evaluate(language=>{lang=language; unsaved='nowhere'; showUnsaved()},language)
+  // Words the browser had to break in the middle take up more than one box.
+  await page.evaluate(()=>{window.broken=box=>{
+    const words=[], walk=document.createTreeWalker(box,NodeFilter.SHOW_TEXT), range=document.createRange()
+    while(walk.nextNode()) for(const m of walk.currentNode.data.matchAll(/[^\s\u00a0-]+/g)) {
+      range.setStart(walk.currentNode,m.index); range.setEnd(walk.currentNode,m.index+m[0].length)
+      if(range.getClientRects().length>1) words.push(m[0])
+    }
+    return words
+  }})
+  const result=await page.evaluate(({days,orders,language})=>{
+    lang=language
+    const problems=[]
+    const top=[2,2,2]
+    let states=0, screens=0
+    const text=html=>html.replace(/<[^>]*>/g,' ')
+    for(let item=0;item<ITEMS;item++) {
+      const found={}
+      const look=()=>{
+        states++
+        const f=found[g.phase]??={panel:new Set(),rail:new Set(),slot:[new Set(),new Set(),new Set()],id:g.phase}
+        f.panel.add(dialogue())
+        for(hint of hints[g.phase] && !onlyLeading(g) ? [0,1,2,3] : [0]) f.rail.add(rail())
+        hint=0
+        for(let i=0;i<3;i++) f.slot[g.cards[i]?.topic??i].add(cardSlot(i))
+      }
+      const save=()=>({...g,moves:[],cards:g.cards.map(c=>({...c})),answers:g.answers.slice()})
+      const nightfall=()=>{
+        look()
+        for(const [a,v] of actions(g)) {
+          const before=save()
+          advance(g,a,v)
+          nightfall()
+          g=before
+        }
+      }
+      for(const [truth,queue,festival] of days) for(const level of [0,1]) for(let mask=0;mask<8;mask++) for(const first of [2,1]) {
+        if(first===1 && mask) continue
+        const day={...deal(first,emptyBook()),stall:[[item,truth],[(item+1)%6,0],[(item+2)%6,0]],order:first===1?[1,2,0]:[0,1,2],queue,festival,
+          hard:level?[0,1,2]:[],wording:[level,level,level],swap:mask&1,told:level?[...Array(42).keys()]:[]}
+        g=begin(day)
+        book.gained=0
+        look()
+        advance(g,'item',0)
+        for(let i=0;i<3;i++) { look(); advance(g,'ask',onlyLeading(g)?1:mask>>i&1); look(); advance(g,'next') }
+        look()
+        // Ask each customer again and get the other answer, or the same one.
+        if(first===2) for(let i=0;i<3;i++) for(const other of [0,1]) {
+          const before=save()
+          advance(g,'again',i); look(); advance(g,'ask',Number(g.cards[i].leading)^other); look(); advance(g,'next'); look()
+          g=before
+        }
+        for(const d of [0,1,2]) for(const night of mask%3?[orders[mask%6]]:orders) {
+          const before=save()
+          g.night=night
+          // A new piece, the piece that completes the speech, or one won before.
+          Object.assign(book,[{pieces:[0],gained:g.day},{pieces:[0,1,2],gained:g.day},{pieces:[0],gained:0}][night[0]])
+          advance(g,'decide',d)
+          nightfall()
+          g=before
+        }
+      }
+      for(const f of Object.values(found)) {
+        document.body.dataset.phase=f.id
+        const tallest=(set,put,box)=>{
+          let best='',height=-1
+          for(const html of set) {
+            screens++
+            if(/undefined|null|NaN|\[object|>\s*<\/(strong|small|q)>/.test(html)) problems.push(['text',lang,item,f.id,text(html)])
+            put(html)
+            const h=box().getBoundingClientRect().height
+            for(const word of broken(box())) problems.push(['broken',lang,item,f.id,word])
+            if(h>height) { height=h; best=html }
+            for(const card of box().querySelectorAll('.card')) {
+              const [a,b]=['.num','.small,.status'].map(s=>card.querySelector(s)?.getBoundingClientRect())
+              if(a && b && a.right>b.left && b.right>a.left && a.bottom>b.top && b.bottom>a.top) problems.push(['covered',lang,item,f.id,card.textContent.trim()])
+            }
+            for(const node of box().querySelectorAll('button,.card,.bubble,.mark,strong,small,.words,.status')) {
+              if(node.scrollWidth>node.clientWidth+1 && getComputedStyle(node).display!=='inline') problems.push(['wide',lang,item,f.id,node.className,node.textContent.trim()])
+            }
+          }
+          put(best)
+        }
+        $('#hand').innerHTML='<div></div><div></div><div></div>'
+        const put=s=>html=>{$(s).innerHTML=html}
+        f.slot.forEach((set,i)=>tallest(set,html=>{$('#hand').children[i].outerHTML=html},()=>$('#hand').children[i].parentNode))
+        tallest(f.panel,put('#play'),()=>$('#play'))
+        tallest(f.rail,put('#rail'),()=>$('#rail'))
+        // The tallest panel, hint and three cards together must still fit without scrolling.
+        const last=(f.id==='morning' && innerWidth<761?$('#rail'):$('#hand')).getBoundingClientRect().bottom
+        if(last>innerHeight || document.documentElement.scrollWidth>innerWidth) problems.push(['tall',lang,item,f.id,Math.ceil(last)])
+      }
+    }
+    return {problems,states,screens}
+  },{days,orders,language})
+  assert.deepEqual(result.problems.slice(0,12),[],`${width} ${['en','ko'][language]}: ${result.problems.length} problems\n${result.problems.slice(0,40).map(p=>p.join(' | ')).join('\n')}`)
+  // The book, full and empty.
+  for(const full of [true,false]) for(const n of [0,1,2]) {
+    const bad=await page.evaluate(({language,full,n})=>{
+      lang=language
+      const all=k=>full?[...Array(k).keys()]:[]
+      Object.assign(book,{pieces:all(3),items:all(6),wednesdays:all(18),said:all(36),stamps:all(8),last:null})
+      g=begin(deal(9,book))
+      render(null,false)
+      openPage(n)
+      const box=$('#book').getBoundingClientRect(), bad=[]
+      if(box.bottom>innerHeight || box.right>innerWidth || $('#page').scrollWidth>$('#page').clientWidth) bad.push(`book ${box.bottom} ${box.right} ${$('#page').scrollWidth}/${$('#page').clientWidth}`)
+      for(const node of $('#book').querySelectorAll('button,h2,li,strong,small,q')) if(node.scrollWidth>node.clientWidth+1 && getComputedStyle(node).display!=='inline') bad.push(node.textContent)
+      if(/undefined|null/.test($('#book').textContent)) bad.push('text')
+      bad.push(...broken($('#book')))
+      return bad
+    },{language,full,n})
+    assert.deepEqual(bad,[],`${width} book ${language} ${n} ${bad.slice(0,6)}`)
+    if(full && [360,1200].includes(width) && language===(width===360?1:0)) await page.screenshot({path:join(root,'shots',`book-${['stamps','said','wednesdays'][n]}-${width}.png`)})
+    await page.evaluate(()=>$('#book').close())
+  }
+  await page.context().close()
+  console.log(`Screens ${width} ${['English','Korean'][language]}: ${result.states} states, ${result.screens} different pieces of text measured`)
+}
+
+// Every phase of every item, as a picture.
+async function pictures(browser,width,language) {
+  const page=await open(browser,width,{reducedMotion:'reduce'})
+  for(let item=0;item<ITEMS;item++) {
+    const truth=item%3
+    let count=0
+    const shot=async name=>page.screenshot({path:join(root,'shots',`${items[item].id}-${String(++count).padStart(2,'0')}-${name}-${width}.png`)})
+    const go=(...list)=>page.evaluate(list=>{for(const [a,v] of list) {advance(g,a,v);record(book,g)} render(null,false)},list)
+    await page.evaluate(({item,truth,language})=>{
+      lang=language
+      Object.assign(book,emptyBook(),{last:[(item+5)%6,[1,0,1,2,1,2][item],[0,0,1,1,2,2][item]],items:[(item+5)%6],wednesdays:[(item+5)%6*3+1],pieces:item?[item%3]:[]})
+      g=begin({...deal(3,book),stall:[[(item+1)%6,0],[item,truth],[(item+2)%6,0]],order:[0,1,2],hard:[0,2],queue:true,festival:true,leadingFirst:[true,false,true],wording:[0,1,0],night:[2,1,0],swap:0,told:innerWidth>1000?[...Array(42).keys()]:[]})
+      render(null,false)
+    },{item,truth,language})
+    await shot('morning')
+    await go(['item',1]); await shot('ask')
+    await go(['ask',1]); await shot('torn')
+    await go(['next',0],['ask',0]); await shot('fact')
+    await go(['next',0],['ask',0],['next',0],['again',0],['ask',0],['next',0]); await shot('choose')
+    await go(['choose',0]); await shot('dusk')
+    const other=(truth+1)%3
+    await go(['decide',other]); await shot('night')
+    await go(['answer',0]); await shot('cut')
+    await go(['next',0],['answer',(await state(page)).g.objections[1]]); await shot('flip')
+    await go(['change',0]); await shot('change')
+    await go(['decide',truth]); await shot('saved')
+    await page.evaluate(({truth,language})=>{const d=g.dealt; g=begin(d); for(const [a,v] of [['item',1],['ask',0],['next',0],['ask',0],['next',0],['ask',0],['next',0],['decide',truth]]) advance(g,a,v)
+      for(const topic of g.objections) {advance(g,'answer',topic); advance(g,'next')} record(book,g); render(null,false)},{truth})
+    await shot('piece')
+    await page.evaluate(({other})=>{const d=g.dealt; g=begin(d); for(const [a,v] of [['item',1],['ask',0],['next',0],['ask',0],['next',0],['ask',0],['next',0],['decide',other],['answer',-1],['next',0],['answer',-1],['next',0]]) advance(g,a,v)
+      record(book,g); render(null,false)},{other})
+    await shot('wrong')
+  }
+  await page.context().close()
+}
+
+// The real thing: only keys and clicks from here on.
+async function playByKeyboard(browser) {
+  const page=await open(browser,360)
+  assert.equal(await page.title(),"They Said They'd Buy It",'English first')
+  async function key(action,value,press='Enter') {
+    await settled(page)
+    for(let i=0;i<16;i++) {
+      const at=await page.evaluate(([a,v])=>{
+        const e=document.activeElement, s=getComputedStyle(e)
+        return e.dataset?.action===a && (v===undefined || Number(e.dataset.value)===v) && {
+          ring:e.matches(':focus-visible') && s.outlineStyle!=='none' && parseFloat(s.outlineWidth)>=3 || s.boxShadow.includes('rgb(2, 112, 129)')}
+      },[action,value])
+      if(at) { assert(at.ring,'No visible focus on '+action); await page.keyboard.press(press); return }
+      await page.keyboard.press('Tab')
+    }
+    assert.fail('Unreachable by keyboard '+action+' '+value)
+  }
+  // Reload and switch the language at every single step of the first day.
+  const check=async()=>{
+    const before=await state(page)
+    await page.reload()
+    assert.deepEqual(await state(page),before,'Reload in '+before.g.phase)
+    const old=await page.evaluate(()=>lang)
+    await key('language')
+    assert.deepEqual(await state(page),before,'Language in '+before.g.phase)
+    await page.reload()
+    assert.equal(await page.evaluate(()=>lang),1-old,'The language is remembered')
+    assert.equal(await page.evaluate(()=>document.documentElement.lang),['en','ko'][1-old])
+  }
+  await check()
+  await key('item',0,'Space')
+  assert.equal(await page.locator('[data-action=ask]').count(),1,'One leading question first')
+  assert.equal(await page.locator('[data-action=hint]').count(),0)
+  await page.keyboard.press('Tab')
+  await check()
+  await key('ask',1); await check()
+  assert.equal(await page.locator('.hole').count(),1)
+  await key('next')
+  for(let i=1;i<3;i++) { await key('ask',0); await check(); await key('next'); await check() }
+  assert.equal(await page.locator('[data-action=again]').count(),0,'No second chance on the first day')
+  // The first objection asks for the gold card, and the machine cuts it.
+  await key('decide',0); await check()
+  await key('answer',0); await check()
+  assert.equal((await state(page)).g.answers[0].result,'cut')
+  assert.equal(await page.locator('.scrap').count(),1)
+  await key('next'); await key('answer',-1); await key('next'); await check()
+  await key('replay'); await check()
+  await key('item',1); await key('ask',1); await check()
+  assert.match(await page.locator('[data-action=again]').textContent(),/once today|오늘 한 번/)
+  await key('again',0); await check()
+  await key('back'); await check()
+  assert.equal(await page.locator('[data-action=choose],[data-action=next]').count(),1)
+  await key('again',0); await check()
+  await key('ask',0); await check()
+  await key('next'); await check()
+  assert.equal(await page.locator('[data-action=choose]').count(),2,'Both answers are offered')
+  await key('choose',1); await check()
+  for(let i=1;i<3;i++) { await key('ask',0); await key('next') }
+  assert.equal(await page.locator('[data-action=again]').count(),0)
+  const {g}=await state(page), wins=(await state(page)).book.wednesdays.length
+  await key('decide',g.truth); await check()
+  for(let i=0;i<2;i++) {
+    const now=(await state(page)).g
+    await key('answer',now.cards.findIndex(c=>c.topic===now.objections[i])); await check()
+    await key('next'); await check()
+  }
+  assert.equal(stamp((await state(page)).g),'piece','Asking again does not cost the piece')
+  assert.match(await page.locator('.why').textContent(),/own words|손님이 한 말/)
+  assert.equal(await page.locator('#rail [data-action=book]').textContent(),await page.evaluate(n=>`${label('wednesdays')} ${n} / 18`,wins+1))
+  // The book by keyboard: focus stays inside and comes back.
+  await key('book',2)
+  assert.equal(await page.locator('.week canvas').count(),wins+1)
+  for(let i=0;i<9;i++) { await page.keyboard.press('Tab'); assert(await page.evaluate(()=>!document.activeElement || document.activeElement===document.body || $('#book').contains(document.activeElement))) }
+  await key('book',1)
+  assert.equal(await page.locator('.said li').count(),(await state(page)).book.said.length)
+  await page.keyboard.press('Escape')
+  assert(await page.evaluate(()=>!$('#book').open && $('#rail').contains(document.activeElement)))
+  await key('replay'); await check()
+  assert.equal((await state(page)).book.last[0],g.item)
+  await page.context().close()
+  console.log((browser.url?'Single file':'Folder')+': keyboard only, reload and language at every step, book')
+}
+
+async function badStorage(browser) {
+  const shaky=await open(browser,360,{reducedMotion:'reduce'})
+  const name=await shaky.evaluate(()=>storageKey)
+  for(const text of ['{','null','[1,2]','{"book":{"pieces":"x","last":[9,9,9]},"dealt":{"day":2},"moves":[["decide",7]]}']) {
+    await shaky.evaluate(([k,v])=>{localStorage.setItem(k,v); sessionStorage.clear()},[name,text])
+    await shaky.reload()
+    await click(shaky,'item',0)
+    assert.equal((await state(shaky)).g.phase,'ask')
+  }
+  await shaky.addInitScript(()=>{for(const name of ['localStorage','sessionStorage']) Object.defineProperty(window,name,{get(){throw new DOMException('Blocked','SecurityError')}})})
+  await shaky.reload()
+  for(let n=1;n<=3;n++) {
+    await click(shaky,'item',0)
+    for(let i=0;i<3;i++) { await click(shaky,'ask'); await click(shaky,'next') }
+    await click(shaky,'decide',(await state(shaky)).g.truth)
+    for(let i=0;i<2;i++) { await click(shaky,'answer',-1); await click(shaky,'next') }
+    assert.equal(await shaky.evaluate(()=>document.getAnimations().length),0,'Reduced motion')
+    const now=await state(shaky)
+    assert.equal(now.book.items.length,n); assert.equal(now.book.wednesdays.length,n)
+    await click(shaky,'replay')
+  }
+  await shaky.context().close()
+  console.log((browser.url?'Single file':'Folder')+': damaged and blocked storage')
+}
+
+// A phone: only taps on what is really on the screen, two whole days and the book, in both languages.
+async function playByTouch(browser) {
+  const page=await open(browser,360,{hasTouch:true,isMobile:true,deviceScaleFactor:3})
+  assert.equal(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches && innerWidth),360)
+  // Watch every frame, because a phone also moves for something that sticks out during an animation.
+  await page.evaluate(()=>{
+    window.widest=new Set()
+    const look=()=>{ if(document.documentElement.scrollWidth>360) widest.add(g.phase); requestAnimationFrame(look) }
+    look()
+  })
+  // Tap the middle of a button by its place on the screen, so anything lying over it would get the tap instead.
+  const tap=async(action,value)=>{
+    await settled(page)
+    const inBook=await page.evaluate(()=>$('#book').open) ? '#book ' : ''
+    const box=await page.locator(`${inBook}[data-action="${action}"]`+(value===undefined?'':`[data-value="${value}"]`)).first().boundingBox()
+    assert(box.y>=0 && box.y+box.height<=640,action+' is off the screen')
+    assert(box.width>=24 && box.height>=24,action+' is too small for a finger')
+    await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
+  }
+  const phase=async name=>page.waitForFunction(name=>g.phase===name,name)
+  for(const n of [1,2]) {
+    await phase('morning')
+    if(n===1) await tap('item',0)
+    else {
+      // The second day starts with a tap on the painted stall.
+      await settled(page)
+      const [x,y]=await page.evaluate(()=>{const r=canvas.getBoundingClientRect(); return [r.left+r.width/2-10*r.height/124,r.top+72*r.height/124]})
+      await page.touchscreen.tap(x,y)
+    }
+    for(let i=0;i<3;i++) {
+      await phase('ask'); await tap('ask',n===1?1:0); await phase('heard')
+      if(n===2 && !i) { await tap('again',0); await phase('ask'); await tap('back'); await phase('heard') }
+      await tap('next')
+    }
+    await phase('dusk'); await tap('hint')
+    assert.equal(await page.locator('#rail span').count(),1)
+    const {g}=await state(page)
+    await tap('decide',g.truth)
+    for(let i=0;i<2;i++) {
+      await phase('night')
+      const now=(await state(page)).g
+      await tap('answer',now.cards.findIndex(c=>c.topic===now.objections[i]))
+      await phase('reply'); await tap('next')
+    }
+    await phase('end')
+    await tap('book',2); await tap('book',0); await tap('shut')
+    assert.equal(await page.evaluate(()=>$('#book').open),false)
+    await tap('language')
+    assert.equal(await page.evaluate(()=>lang),n%2)
+    if(n===1) await tap('replay')
+  }
+  assert.equal((await state(page)).book.wednesdays.length,2)
+  await page.waitForTimeout(400)
+  assert.deepEqual(await page.evaluate(()=>[visualViewport.scale,scrollX,[...widest]]),[1,0,[]],'The page zooms or moves sideways')
+  await page.context().close()
+  console.log((browser.url?'Single file':'Folder')+': taps only at 360x640, both languages')
+}
+
+async function playByMouse(browser) {
+  const page=await open(browser,1200)
+  const shot=name=>browser.url || page.screenshot({path:join(root,'shots',name)})
+  await page.evaluate(()=>{g=begin(deal(2,book)); render(null,false)})
+  const {g}=await state(page)
+  // The painted item in the middle of the stall is the second button.
+  await page.mouse.click(600-10*322/124,200)
+  assert.equal((await state(page)).g.item,g.stall[1][0])
+  await page.waitForTimeout(460)
+  // It is gone after 0.8 seconds, so it is counted when it comes and not when a busy computer gets to look.
+  await page.evaluate(()=>{ window.flights=0; new MutationObserver(all=>{ for(const {addedNodes} of all) for(const node of addedNodes) flights+=Number(node.className?.startsWith('flight')) }).observe(document.body,{childList:true}) })
+  await click(page,'ask',1)
+  assert.equal(await page.evaluate(()=>flights),1)
+  await shot('flight-1200.png')
+  await click(page,'next')
+  await click(page,'hint')
+  assert.equal(await page.locator('#rail span').count(),1)
+  for(let i=0;i<2;i++) { await click(page,'ask',0); await click(page,'next') }
+  await click(page,'decide',0); await click(page,'answer',0)
+  await page.waitForTimeout(1050)
+  await shot('cut-1200.png')
+  await click(page,'book',0)
+  await settled(page)
+  await page.mouse.click(5,5)
+  assert.equal(await page.evaluate(()=>$('#book').open),false,'A click outside closes the book')
+  await page.context().close()
+}
+
+try {
+  if(!process.argv.includes('faults') && !process.argv.includes('screens')) { texts(); ruleChecks(); wednesdayChecks(); saveChecks() }
+  // The single file is always built from what is being tested, and plays through the same tests.
+  const single=build()
+  assert.doesNotMatch(single,/(src|href)=(?!"data:)|@import|url\(/,'The single file points outside itself')
+  const browser=await chromium.launch({headless:true,executablePath,args:['--disable-background-networking']})
+  try {
+    if(process.argv.includes('faults')) await faultChecks(browser)
+    else if(process.argv.includes('screens')) await all([320,360,768,1200].flatMap(width=>[0,1].map(language=>everyScreen(browser,width,language))))
+    else await all([faultChecks(browser),...[playByKeyboard,badStorage,playByMouse,playByTouch].map(play=>play({url:builtUrl,newContext:o=>browser.newContext(o)})),...[320,360,768,1200].flatMap(width=>[0,1].map(language=>everyScreen(browser,width,language))),pictures(browser,360,1),pictures(browser,1200,0),playByKeyboard(browser),badStorage(browser),playByMouse(browser),playByTouch(browser)])
+    assert.deepEqual(errors,[])
+  } finally {await browser.close()}
+  console.log('All passed in',Math.round((Date.now()-started)/1000)+'s')
+} catch(e) {
+  console.error(String(e.stack).slice(0,9000))
+  process.exitCode=1
+} finally {clearTimeout(timeout)}

@@ -2718,7 +2718,7 @@ function cardSlot(i) {
   if(g.phase==='night' && !c.used) return button('answer',inner,i,cls)
   const again = actions(g).some(([action]) => action === 'again')
   const slot=`<div class="${cls}">${inner}
-    ${again?button('again',`<span>${label('again')}</span> <span>${label('once')}</span>`,i,'small'):''}
+    ${again?button('again',`<span>${label('again')}</span> <span>${label('once')}</span>`,i,'small',`${label('again')} ${label('once')}: ${label('customer')} ${i+1}`):''}
     ${status?`<span class="status">${label(status)}</span>`:''}</div>`
   if(isOffered(i)) return `<div class="under ${g.cards[i].leading?'on-gold':''}">${slot}</div>`
   return key ? `<div class="key"><em>${label(g.decision===g.truth?'settled':'wrong')}</em>${slot}</div>` : slot
@@ -2924,8 +2924,6 @@ document.addEventListener('click',e=>{
   if(oldCard && !motion.matches) {
     const card=$('#hand').children[value]
     const scene=canvas.getBoundingClientRect()
-    const dx=scene.width/2+47*scene.height/124-oldCard.x-oldCard.width/2
-    const dy=scene.height*.7-oldCard.y-oldCard.height/2
     const result=g.answers.at(-1).result
     // The page may have moved since the press. A cut card starts where it was pressed.
     const from=result==='cut' ? oldCard : card.getBoundingClientRect()

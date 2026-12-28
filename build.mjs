@@ -13,7 +13,7 @@ export function build() {
       if(/<\/script|<!--/i.test(code)) throw new Error(file+' would end its script tag early')
       return `<script>\n${code}</script>`
     })
-  if(/<link|<script src/.test(html)) throw new Error('Something was left outside the file')
+  if(/<link(?! rel="icon" href="data:)|<script src/.test(html)) throw new Error('Something was left outside the file')
   writeFileSync(here(name),html)
   return html
 }
