@@ -63,7 +63,7 @@ npm install --no-save playwright-core
 node test.mjs
 ```
 
-This takes less than a minute. It packs the single file again, plays through both versions, and puts screenshots in `shots/`.
+This usually takes about a minute, and stops with an error after 150 seconds. It packs the single file again, plays through both versions, and puts screenshots in `shots/`.
 
 The tests run on a computer, at phone sizes with imitated touch. The game has not been tried on a real phone or with a real screen reader.
 
@@ -82,4 +82,4 @@ Every text is a pair, `["English", "Korean"]`. The tests fail if one side is mis
 
 The game was made with AI bots.
 
-[MIT](LICENSE). The pictures are drawn for this game by the code in `market.js` and `items-art.js`, and are under MIT too. The game uses the fonts already on your device and has no sound.
+[MIT](LICENSE). The pictures are drawn for this game by the code in `market.js` and `items-art.js`, and are under MIT too. So are the tab icon, drawn for this game as well, and `images/card.png`, a picture of the game's own screen. The game uses the fonts already on your device and has no sound.
