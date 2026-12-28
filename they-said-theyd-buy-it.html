@@ -612,6 +612,27 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   nav [aria-current]:focus-visible { outline-color:CanvasText }
   .pips .on { forced-color-adjust:none; background:CanvasText; border-color:CanvasText }
 }
+
+/* The thing on its button, whose line a card is, and what is still empty */
+.seen { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.item { align-content:start } .item:after { display:none }
+.item .thing { object-fit:cover; image-rendering:pixelated; background:#7b4038; box-shadow:inset 0 0 0 3px #5c2e2c }
+.item .pips { margin-top:4px }
+.num { font:bold 13px "Trebuchet MS","Malgun Gothic",sans-serif; letter-spacing:0 } .num i { font-style:normal }
+@media(max-width:760px) { .num i { display:none } }
+.item { grid-template-columns:56px 1fr; column-gap:12px; padding:6px 10px 10px 8px } .item .thing { width:56px; height:56px; align-self:center; grid-row:1/4 } .item strong,.item>span { grid-column:2 }
+@media(min-width:761px) and (min-height:680px) { .item { grid-template-columns:1fr; padding:10px 10px 16px } .item .thing { object-fit:contain; width:100%; height:140px; margin-bottom:10px; grid-row:auto } .item strong,.item>span { grid-column:1; padding:0 8px } }
+@media(max-width:359px) { .item { grid-template-columns:40px 1fr; column-gap:8px } .item .thing { width:40px; height:48px } .item strong { font-size:18px } }
+@media(min-width:600px) and (max-width:760px) and (max-height:480px) { .item { grid-template-columns:1fr; padding:6px 8px 9px } .item .thing { width:100%; height:44px; object-fit:contain; grid-row:auto } .item strong,.item>span { grid-column:1 } }
+@media(min-width:761px) and (max-width:1000px) { .card .num { left:9px } .card .small { line-height:1.2 } .card .small span { display:block } .card .small span+span:before { content:none } }
+.empty { opacity:.55 }
+[data-phase=morning] #hand { display:none }
+/* the book keeps its size on every tab: the stamps fill it */
+#page:has(.stamps) { flex:1; display:flex; flex-direction:column } #page .stamps { flex:1; grid-auto-rows:minmax(78px,1fr) } #page .stamps li { align-content:center }
+#page .slots .blank { border-style:solid; border-color:#5b4256 }
+#page .stamps .blank { border:4px double #644a5c; background:none }
+#page .stamps .blank:nth-child(3n+1) { rotate:-1.5deg } #page .stamps .blank:nth-child(3n) { rotate:1.2deg } #page .stamps .blank:nth-child(4n+2) { border-radius:40px }
+@media(max-width:760px) { #page .stamps .blank { min-height:62px } }
 </style>
 <main>
   <p id="unsaved" role="status" hidden></p>
@@ -1911,19 +1932,22 @@ function town(width, time, retry) {
     ctx.save()
     ctx.scale(side,1)
     for (let i=0; i<5; i++) {
-      const x=147+i*48, y=47+i*i*11%23
-      box(x,y,47,56,night?'#463458':i%2?'#eda768':'#fad389')
+      const x=147+i*48, y=(side>0?39:47)+(i*i*11+(side>0?i*7:0))%23
+      const right=side>0, wall=right?(i%2?'#d9c9a0':'#b9c9a4'):(i%2?'#eda768':'#fad389')
+      box(x,y,47,56,night?'#463458':wall)
       box(x-2,y-4,51,7,night?near:wood)
-      box(x+2,y-7,43,4,night?near:red)
-      for (let j=0;j<3;j++) {
-        panel(x+6+j*13,y+7,9,14,night?butter:teal,near)
-        box(x+10+j*13,y+7,1,14,near)
+      if(!right) box(x+2,y-7,43,4,night?near:red)
+      else { box(x+31,y-15,7,12,night?near:wood); box(x+30,y-17,9,3,ink) }
+      for (let j=0;j<(right?2:3);j++) {
+        const wide=right?19:13
+        panel(x+(right?8:6)+j*wide,y+7,right?12:9,14,night?(right&&j?near:butter):teal,near)
+        box(x+(right?13:10)+j*wide,y+7,1,14,near)
       }
       box(x+13,84,23,18,near)
-      for(let j=0;j<7;j++) box(x+j*7,78,7,7,j%2?(night?wood:red):white)
+      if(!right||i%2) for(let j=0;j<7;j++) box(x+j*7,78,7,7,j%2?(night?wood:right?teal:red):white)
     }
-    tree(147,67,night)
-    tree(117,69,night)
+    if(side<0) tree(147,67,night)
+    tree(side<0?117:134,69,night)
     // Lanterns and a sagging string of festival flags.
     for (let i=0; i<90; i++) {
       const y=14+Math.round(13*Math.sin(i/29))
@@ -2832,7 +2856,7 @@ function decisions() {
 function pips(id) {
   const won=choices.map((_,d)=>book.wednesdays.includes(id*3+d))
   return `${won.map(on=>`<i class="${on?'on':''}"></i>`).join('')}
-    ${label('wednesdays')} ${won.filter(Boolean).length} / 3`
+    <span class="seen">${label('wednesdays')} ${won.filter(Boolean).length} / 3</span>`
 }
 
 function dialogue() {
@@ -2843,7 +2867,7 @@ function dialogue() {
   const next = button('next',label(g.answers.length===2?'result':'next'),'','go')
   switch(g.phase) {
     case 'morning':
-      return `<div class="stall">${g.stall.map(([id],i)=>button('item',`<strong>${t(items[id].item)}</strong>
+      return `<div class="stall">${g.stall.map(([id],i)=>button('item',`<canvas class="thing" data-thing="${id}" width="56" height="34" aria-hidden="true"></canvas><strong>${t(items[id].item)}</strong>
         <span>${t(items[id].pitch)}</span><span class="pips">${pips(id)}</span>`,i,'item go')).join('')}</div>`
     case 'ask': {
       const options = onlyLeading(g)?[1]:g.leadingFirst[g.turn]?[1,0]:[0,1]
@@ -2944,8 +2968,8 @@ const isOffered = i => g.phase==='heard' && i===g.turn && g.offer && g.offer.lea
 function cardSlot(i) {
   if(visit) return visitSlot(i)
   const c=isOffered(i) ? g.offer : g.cards[i]
-  const number=`<span class="num">0${i+1}</span>`
-  if(!c || g.phase==='choose' && i===g.turn) return `<div class="empty">${number}</div>`
+  const number=`<span class="num"><i>${label('customer')} </i>${i+1}</span>`
+  if(!c || g.phase==='choose' && i===g.turn) return `<div class="empty"></div>`
   const latest=g.answers.at(-1)
   const cut=c.used==='cut'
   const key=g.phase==='end' && i===decisive(g)
@@ -3021,6 +3045,7 @@ function render(focus, animate) {
   showCounts()
   $('#hand').innerHTML=[0,1,2].map(cardSlot).join('')
   cancelAnimationFrame(walking)
+  things()
   paint()
   if(focus) $(focus)?.focus({preventScroll:true})
   // On a phone on its side the player was down at the cards, and what comes next stands above them.
@@ -3102,6 +3127,13 @@ function shut() {
 function showMore() {
   const box=$('#page')
   if(box) $('#more').classList.toggle('on',box.scrollTop+box.clientHeight<box.scrollHeight-4)
+}
+
+function things() {
+  for(const small of document.querySelectorAll('.thing')) {
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,56,34); drawItem(Number(small.dataset.thing),28,32,.8)
+    small.getContext('2d').clearRect(0,0,56,34); small.getContext('2d').drawImage(canvas,0,0,56,34,0,0,56,34); ctx.restore()
+  }
 }
 
 function stampPage() {

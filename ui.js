@@ -102,7 +102,7 @@ function decisions() {
 function pips(id) {
   const won=choices.map((_,d)=>book.wednesdays.includes(id*3+d))
   return `${won.map(on=>`<i class="${on?'on':''}"></i>`).join('')}
-    ${label('wednesdays')} ${won.filter(Boolean).length} / 3`
+    <span class="seen">${label('wednesdays')} ${won.filter(Boolean).length} / 3</span>`
 }
 
 function dialogue() {
@@ -113,7 +113,7 @@ function dialogue() {
   const next = button('next',label(g.answers.length===2?'result':'next'),'','go')
   switch(g.phase) {
     case 'morning':
-      return `<div class="stall">${g.stall.map(([id],i)=>button('item',`<strong>${t(items[id].item)}</strong>
+      return `<div class="stall">${g.stall.map(([id],i)=>button('item',`<canvas class="thing" data-thing="${id}" width="56" height="34" aria-hidden="true"></canvas><strong>${t(items[id].item)}</strong>
         <span>${t(items[id].pitch)}</span><span class="pips">${pips(id)}</span>`,i,'item go')).join('')}</div>`
     case 'ask': {
       const options = onlyLeading(g)?[1]:g.leadingFirst[g.turn]?[1,0]:[0,1]
@@ -214,8 +214,8 @@ const isOffered = i => g.phase==='heard' && i===g.turn && g.offer && g.offer.lea
 function cardSlot(i) {
   if(visit) return visitSlot(i)
   const c=isOffered(i) ? g.offer : g.cards[i]
-  const number=`<span class="num">0${i+1}</span>`
-  if(!c || g.phase==='choose' && i===g.turn) return `<div class="empty">${number}</div>`
+  const number=`<span class="num"><i>${label('customer')} </i>${i+1}</span>`
+  if(!c || g.phase==='choose' && i===g.turn) return `<div class="empty"></div>`
   const latest=g.answers.at(-1)
   const cut=c.used==='cut'
   const key=g.phase==='end' && i===decisive(g)
@@ -291,6 +291,7 @@ function render(focus, animate) {
   showCounts()
   $('#hand').innerHTML=[0,1,2].map(cardSlot).join('')
   cancelAnimationFrame(walking)
+  things()
   paint()
   if(focus) $(focus)?.focus({preventScroll:true})
   // On a phone on its side the player was down at the cards, and what comes next stands above them.
@@ -372,6 +373,13 @@ function shut() {
 function showMore() {
   const box=$('#page')
   if(box) $('#more').classList.toggle('on',box.scrollTop+box.clientHeight<box.scrollHeight-4)
+}
+
+function things() {
+  for(const small of document.querySelectorAll('.thing')) {
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,56,34); drawItem(Number(small.dataset.thing),28,32,.8)
+    small.getContext('2d').clearRect(0,0,56,34); small.getContext('2d').drawImage(canvas,0,0,56,34,0,0,56,34); ctx.restore()
+  }
 }
 
 function stampPage() {

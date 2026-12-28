@@ -97,19 +97,22 @@ function town(width, time, retry) {
     ctx.save()
     ctx.scale(side,1)
     for (let i=0; i<5; i++) {
-      const x=147+i*48, y=47+i*i*11%23
-      box(x,y,47,56,night?'#463458':i%2?'#eda768':'#fad389')
+      const x=147+i*48, y=(side>0?39:47)+(i*i*11+(side>0?i*7:0))%23
+      const right=side>0, wall=right?(i%2?'#d9c9a0':'#b9c9a4'):(i%2?'#eda768':'#fad389')
+      box(x,y,47,56,night?'#463458':wall)
       box(x-2,y-4,51,7,night?near:wood)
-      box(x+2,y-7,43,4,night?near:red)
-      for (let j=0;j<3;j++) {
-        panel(x+6+j*13,y+7,9,14,night?butter:teal,near)
-        box(x+10+j*13,y+7,1,14,near)
+      if(!right) box(x+2,y-7,43,4,night?near:red)
+      else { box(x+31,y-15,7,12,night?near:wood); box(x+30,y-17,9,3,ink) }
+      for (let j=0;j<(right?2:3);j++) {
+        const wide=right?19:13
+        panel(x+(right?8:6)+j*wide,y+7,right?12:9,14,night?(right&&j?near:butter):teal,near)
+        box(x+(right?13:10)+j*wide,y+7,1,14,near)
       }
       box(x+13,84,23,18,near)
-      for(let j=0;j<7;j++) box(x+j*7,78,7,7,j%2?(night?wood:red):white)
+      if(!right||i%2) for(let j=0;j<7;j++) box(x+j*7,78,7,7,j%2?(night?wood:right?teal:red):white)
     }
-    tree(147,67,night)
-    tree(117,69,night)
+    if(side<0) tree(147,67,night)
+    tree(side<0?117:134,69,night)
     // Lanterns and a sagging string of festival flags.
     for (let i=0; i<90; i++) {
       const y=14+Math.round(13*Math.sin(i/29))

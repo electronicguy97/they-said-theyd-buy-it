@@ -1978,6 +1978,7 @@ async function playByMouse(browser) {
   assert.equal(await page.locator('#rail span').count(),1)
   for(let i=0;i<2;i++) { await click(page,'ask',0); await click(page,'next') }
   await click(page,'decide',0); await click(page,'answer',0)
+  assert.equal(await page.locator(':focus-visible').count(),0,'The ring is for the keyboard, not for the mouse')
   await page.waitForTimeout(1050)
   await shot('cut-1200.png')
   await click(page,'book',0)
