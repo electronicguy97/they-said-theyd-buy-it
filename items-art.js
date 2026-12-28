@@ -5,7 +5,7 @@ const aqua = '#9af2ec', violet = '#9374cd', leaf = '#8ac951'
 let beat = 0, idleTimer
 function idle() {
   clearTimeout(idleTimer)
-  if (motion.matches || document.hidden || document.querySelector('#book').open || g.phase==='end') {
+  if (motion.matches || document.hidden || document.querySelector('#book').open || g.phase==='end' && !visit) {
     beat = 0
     return
   }
@@ -30,7 +30,7 @@ function scaled(x,y,scale,draw) {
 function drawItem(id,x,y,scale=1) {
   const display = scale===.85 || scale===.9
   scaled(x,y,scale>=.8 && scale<=1.05?1:scale/.85,()=>{
-    if(display && y===85 && (scale===.85 || g.decision===null || g.decision===0)) {
+    if(display && y===85 && (scale===.85 || visit || g.decision===null || g.decision===0)) {
       box(-11,-30,22,30,'#332541')
       box(-10,-2,20,2,'#634362')
     }

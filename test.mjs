@@ -1161,7 +1161,16 @@ const faults=[
     for(const [day,there] of [[1,false],[2,false],[3,true],[40,true]]) {
       await page.evaluate(day=>{ g.day=day; render(null,false) },day)
       assert.equal((await shown()).includes('visit'),there,'Day '+day)
+      if(!there) assert(await page.evaluate(()=>{ const box=$('#play').getBoundingClientRect(), one=$('[data-action=replay]').getBoundingClientRect(); return one.x>box.x+box.width/2 }),'The only button is not under the stamp')
     }
+  }],
+  ["Next door's stall looks the same whatever was decided today",async(page,width,language)=>{
+    if(width!==360) return
+    await scene(page,{language,moves:dayDone})
+    const looks=await page.evaluate(()=>[0,1,2].map(decision=>{ g.decision=decision; visit={item:0,decision:0,answer:-1,cards:[0,1,2].map(topic=>({topic,mark:'Y',fact:topic*2})),pressed:null}; render(null,false); return canvas.toDataURL() }))
+    assert.equal(new Set(looks).size,1,'The thing stands differently')
+    await page.evaluate(()=>{ visit={...visit,answer:-1,pressed:0}; render(null,false) })
+    assert.equal(await page.evaluate(()=>getComputedStyle($('.needs button[disabled]')).cursor),'default')
   }],
   ['Before the press nothing in the page tells which card is a guess',async(page,width,language)=>{
     await scene(page,{language,moves:dayDone})
