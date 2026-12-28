@@ -1031,3 +1031,16 @@ const faults=[
       }
     } finally { await page.setViewportSize(size) }
   }],
+  ['The first morning says what the game is about, and no other one does',async(page,width,language)=>{
+    const line=shared.labels.about?.[language]
+    assert(line,'No such line')
+    const shown=()=>page.evaluate(()=>[$('main').innerText,document.documentElement.scrollWidth-innerWidth])
+    await page.evaluate(language=>{ localStorage.clear(); sessionStorage.clear(); lang=language; Object.assign(book,emptyBook()); g=begin(deal(1,book)); render(null,false) },language)
+    const [words,over]=await shown()
+    assert(words.includes(line),'It is not shown'); assert(over<=0,'It is too wide')
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.item')].filter(n=>n.getBoundingClientRect().bottom>innerHeight+scrollY+400).length),0)
+    await page.evaluate(()=>{ advance(g,'item',0); render(null,false) })
+    assert(!(await shown())[0].includes(line),'It stays after the choice')
+    await scene(page,{language,moves:[]})
+    assert(!(await shown())[0].includes(line),'It comes back on a later day')
+  }],

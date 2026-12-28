@@ -3,6 +3,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>They Said They'd Buy It</title>
+<!-- What a messenger shows for a link to the game. It asks for the picture itself; the page never loads it. -->
+<meta name="description" content="A small browser game about finding out whether anyone would buy the odd thing on your stall. In English and Korean.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://electronicguy97.github.io/they-said-theyd-buy-it/">
+<meta property="og:title" content="They Said They'd Buy It">
+<meta property="og:description" content="A small browser game about finding out whether anyone would buy the odd thing on your stall. In English and Korean.">
+<meta property="og:image" content="https://electronicguy97.github.io/they-said-theyd-buy-it/images/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A market stall in the morning with three odd things on it">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAeUlEQVR42mNgGAVQYCWr/Z+eePA64IabDQr+//UmCqZUftQBow4YdcDgdwC6Q9DF0Q0iV/3gcwC6Q2ZFmYKxtqIDRRhmDkGLRx0wZBzw/6wbVjzqALg8NNsNPQeMtgnRg55WeOg4IM/MCAWjG0Su/OB3wMjNBSMWAAAChi/PFjtL3gAAAABJRU5ErkJggg==">
 <style>
 * { box-sizing:border-box }
 :root {
@@ -1569,7 +1581,8 @@ const labels = {
   objection: ["Objection", "반론"], pass: ["Nothing to say", "할 말 없음"],
   change: ["I'll change it", "그럼 바꿀래요"], keep: ["I'll stick with it", "그대로 갈래요"],
   result: ["Next month", "다음 달로"], replay: ["Another day", "하루 더"],
-  stall: ["Today's stall", "오늘의 좌판"], hand: ["Your cards", "내 카드"], hint: ["Hint", "힌트"],
+  stall: ["Today's stall", "오늘의 좌판"],
+  about: ["Pick a thing and ask three customers. Then rent a shop, sell one cartload or pack up.", "물건을 골라 손님 셋에게 물어보고, 가게를 얻을지 한 수레만 팔지 접을지 정하세요."], hand: ["Your cards", "내 카드"], hint: ["Hint", "힌트"],
   answer: ["Show answer", "답 보기"], hide: ["Close", "닫기"], torn: ["Torn out", "뜯긴 자리"],
   lock: ["Accepted", "통과"], flip: ["Against you", "거꾸로"], cut: ["Cut", "잘림"],
   return: ["Returned", "도로 나옴"], machine: ["Objection machine", "반론 자판기"],
@@ -2737,7 +2750,8 @@ function rail() {
   const here = onlyLeading(g) ? null : hints[g.phase]
   const description=hint===3 ? answerHint() : hint ? here[hint-1] ? t(here[hint-1]) : missingHint() : ''
   const caption = g.phase==='morning' ? label('stall') : g.decision===null ? label('hand') : t(choices[g.decision])
-  return `<strong>${caption}</strong>${hint?`<span>${description}</span>`:''}
+  const about = g.phase==='morning' && g.day===1 ? `<span>${label('about')}</span>` : ''
+  return `<strong>${caption}</strong>${about}${hint?`<span>${description}</span>`:''}
     ${here?button('hint',label(['hint','hint','answer','hide'][hint]),'','small'):''}
     ${['morning','end'].includes(g.phase)?button('book',wednesdayCount(),2,'go small'):''}`
 }

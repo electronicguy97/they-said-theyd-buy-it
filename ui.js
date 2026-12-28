@@ -210,7 +210,8 @@ function rail() {
   const here = onlyLeading(g) ? null : hints[g.phase]
   const description=hint===3 ? answerHint() : hint ? here[hint-1] ? t(here[hint-1]) : missingHint() : ''
   const caption = g.phase==='morning' ? label('stall') : g.decision===null ? label('hand') : t(choices[g.decision])
-  return `<strong>${caption}</strong>${hint?`<span>${description}</span>`:''}
+  const about = g.phase==='morning' && g.day===1 ? `<span>${label('about')}</span>` : ''
+  return `<strong>${caption}</strong>${about}${hint?`<span>${description}</span>`:''}
     ${here?button('hint',label(['hint','hint','answer','hide'][hint]),'','small'):''}
     ${['morning','end'].includes(g.phase)?button('book',wednesdayCount(),2,'go small'):''}`
 }
