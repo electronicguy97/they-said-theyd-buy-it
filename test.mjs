@@ -9,7 +9,7 @@ import content from './items.js'
 import shared from './words.js'
 import {build,name as oneFile} from './build.mjs'
 
-const {ITEMS,badges,emptyBook,stallItems,deal,begin,factIndex,onlyLeading,stamp,actions,advance,record,pack,unpack}=rules
+const {ITEMS,badges,emptyBook,stallItems,deal,begin,factIndex,onlyLeading,stamp,actions,advance,record,pack,unpack,tellings,nextDoorPlan}=rules
 const {items}=content
 const require=createRequire(import.meta.url)
 const installed=['playwright','playwright-core'].find(name=>{try { return !!require.resolve(name) } catch {return false}})
@@ -292,6 +292,100 @@ function saveChecks() {
     JSON.parse(pack(lang,book,next))
   }
   console.log(`Saves: every step of 300 days comes back, ${junk.length} damaged saves survived`)
+}
+
+// ---- Next door's plan ----
+// The 24 plans once more, straight from the design: nothing gets in the way, "Did anyone pay?" does or "Will it go on?" does.
+const planTable=['YYY GYY | YGY GGY | YYE GYE YYG GYG','YYE GYE | YNE GNE YGE GGE |','YNE YNG NNE NNG GNE GNG | YYE YYG GYE GYG |']
+  .map(row=>row.split('|').map(list=>list.trim().split(' ').filter(Boolean)))
+// Every plan with every item and every telling. Cards come in the order of the topics.
+const everyPlan=()=>rules.planList.flatMap(plan=>items.flatMap((_,item)=>{
+  const [a,b,c]=[...plan.marks].map((mark,topic)=>tellings(item,plan.decision,topic,mark))
+  return a.flatMap(x=>b.flatMap(y=>c.map(z=>({...plan,item,cards:[x,y,z]}))))
+}))
+const cardText=(item,c)=>{
+  const guess=shared.nextDoorWords.guesses[item][c.topic]
+  return c.mark!=='G' ? items[item][c.second?'facts2':'facts'][c.fact] : typeof guess==='number' ? items[item].quotes[c.topic][guess] : guess
+}
+function nextDoorChecks() {
+  assert.deepEqual(rules.plans,planTable)
+  assert.equal(rules.planList.length,24)
+  const kinds=['pass','heard','guess'], of=kind=>rules.planList.filter(plan=>rules.planKind(plan)===kind)
+  assert.deepEqual(kinds.map(kind=>of(kind).length),[10,8,6])
+  // What a shop, a cart and packing up need, and which cards therefore get in the way.
+  for(const {decision,marks,answer} of rules.planList) {
+    const [,paid,next]=marks, bad=[decision===2 ? paid==='Y' : paid!=='Y', decision===0 && next!=='Y']
+    assert(!(bad[0] && bad[1]),marks+' has two answers')
+    assert.equal(answer,bad[0]?1:bad[1]?2:-1,`${decision} ${marks}`)
+  }
+  const plans=everyPlan()
+  for(const l of [0,1]) {
+    const answers=new Map(); let clash=0
+    for(const plan of plans) {
+      const key=plan.decision+plan.cards.map(c=>cardText(plan.item,c)[l]).join('|')
+      if(answers.has(key) && answers.get(key)!==plan.answer) clash++
+      answers.set(key,plan.answer)
+    }
+    assert.equal(plans.length,933,'Plans in '+['English','Korean'][l]); assert.equal(answers.size,933,'Two plans look the same')
+    assert.equal(clash,0,'The same decision and cards have two answers')
+  }
+  // A cartload needs something left to sell to.
+  const hat=items.findIndex(item=>item.id==='hat')
+  for(const {decision,item,cards:[,,next]} of plans) if(decision===1 && next.mark==='E') assert(next.fact===5 && !(item===hat && next.second))
+  assert(plans.some(p=>p.decision===2 && p.item===hat && p.cards[2].fact===5 && p.cards[2].second) && plans.some(p=>p.cards[2].fact===6))
+  // Facts keep their meaning: queue yes/no, paid yes/no, next month yes/no.
+  for(const {cards,marks} of plans) cards.forEach((c,topic)=>{ assert.equal(c.topic,topic); assert.equal(c.mark,marks[topic]); if(c.mark!=='G') assert({Y:[[0],[2],[4]],N:[[1],[3],[]],E:[[],[],[5,6]]}[c.mark][topic].includes(c.fact)) })
+  // The order of the draw: the kind of answer, the plan, the item, a telling for each card, the seats.
+  const real=Math.random
+  const draw=(rolls,seen,last)=>{
+    let used=0
+    Math.random=()=>rolls[used++] ?? 0
+    try { return [nextDoorPlan(seen,last),used] } finally { Math.random=real }
+  }
+  const nth=(i,n)=>(i+.5)/n
+  kinds.forEach((kind,k)=>of(kind).forEach((plan,p)=>[1,2,3,4,5].forEach((item,i)=>{
+    const lists=[...plan.marks].map((mark,topic)=>tellings(item,plan.decision,topic,mark))
+    for(const end of [0,.999]) for(const seats of [[0,0],[.999,.999],[.5,0]]) {
+      const [got,used]=draw([nth(k,3),nth(p,of(kind).length),nth(i,5),end,end,end,...seats],[0,1,2,3,4,5],0)
+      assert.equal(used,8,'It rolls eight times')
+      assert.deepEqual([got.item,got.decision,got.answer,got.pressed],[item,plan.decision,plan.answer,null])
+      assert.deepEqual(got.cards.slice().sort((a,b)=>a.topic-b.topic),lists.map(list=>end?list.at(-1):list[0]))
+      assert.deepEqual(got.cards.map(c=>c.topic),{0:[1,2,0],.999:[0,1,2],.5:[2,0,1]}[seats[0]])
+    }
+  })))
+  // Only things from finished days, and never the last one twice unless it is the only one.
+  for(let n=0;n<600;n++) {
+    assert.equal(nextDoorPlan([4],4).item,4)
+    assert.equal(nextDoorPlan([2,4],4).item,2)
+    const {item}=nextDoorPlan([1,3,5],3)
+    assert([1,5].includes(item))
+  }
+  const count={kind:{},plan:{},seat:{},item:{}}, add=(list,key)=>{list[key]=(list[key]??0)+1}, N=60000
+  for(let n=0;n<N;n++) {
+    const plan=nextDoorPlan([0,1,2,3],0), kind=rules.planKind({...plan,marks:plan.cards.slice().sort((a,b)=>a.topic-b.topic).map(c=>c.mark)})
+    add(count.kind,kind); add(count.item,plan.item); add(count.seat,plan.cards.map(c=>c.topic).join(''))
+    add(count.plan,kind+plan.decision+plan.cards.slice().sort((a,b)=>a.topic-b.topic).map(c=>c.mark).join(''))
+  }
+  const even=(list,size,share)=>{ assert.equal(Object.keys(list).length,size); for(const [key,n] of Object.entries(list)) assert(Math.abs(n/N/share(key)-1)<.15,`${key} came ${n} times`) }
+  even(count.kind,3,()=>1/3); even(count.item,3,()=>1/3); even(count.seat,6,()=>1/6)
+  even(count.plan,24,key=>1/3/{pass:10,heard:8,guess:6}[key.match(/^[a-z]+/)[0]])
+  console.log(`Next door: 24 plans, ${plans.length} different ones in each language, one answer each`)
+}
+// Written by the published game (05adab7) and by the version before next door's plan (8156151).
+const oldSaves=[
+  ['end','{"lang":0,"book":{"pieces":[],"items":[5,4,1,2],"wednesdays":[8],"said":[32,34,28,26,7,9,15,17,13],"stamps":[0,3,2,5],"used":[16,13,5,8],"told":[35,33,28,13,17],"last":[2,2,2],"streak":2,"gained":0,"day":4},"dealt":{"day":4,"stall":[[2,2],[3,2],[0,1]],"order":[1,2,0],"queue":true,"festival":true,"hard":[0,2,1],"leadingFirst":[true,true,false],"wording":[0,1,1],"night":[1,0,2],"swap":0,"told":[35,33,28,13]},"moves":[["item",0],["ask",1],["again",0],["ask",0],["next",0],["choose",1],["ask",1],["next",0],["ask",1],["next",0],["decide",2],["answer",1],["next",0],["answer",2],["next",0]]}'],
+  ['night','{"lang":1,"book":{"pieces":[],"items":[3,0],"wednesdays":[],"said":[20,22,4,25,27],"stamps":[2,1],"used":[11,0],"told":[22,4,0,2],"last":[0,0,1],"streak":1,"gained":0,"day":3},"dealt":{"day":3,"stall":[[4,2],[1,2],[5,0]],"order":[0,1,2],"queue":true,"festival":true,"hard":[1,0],"leadingFirst":[true,false,false],"wording":[1,0,1],"night":[2,0,1],"swap":1,"told":[22,4,0,2]},"moves":[["item",0],["ask",1],["next",0],["ask",1],["next",0],["ask",0],["again",0],["ask",1],["next",0],["decide",0],["answer",2],["next",0]]}'],
+  ['end','{"lang":1,"book":{"pieces":[],"items":[5,1,3,0,2],"wednesdays":[6],"said":[32,34,30,10,20,3,17,13,15],"stamps":[3,0,5,1],"used":[16,3,10,2,6,0],"told":[11,7,9,23,26,21,6,1,14,0,2,4],"last":[0,0,1],"streak":2,"gained":0,"day":6},"dealt":{"day":6,"stall":[[5,2],[0,0],[4,2]],"order":[0,1,2],"queue":false,"festival":false,"hard":[1,0,2],"leadingFirst":[true,false,true],"wording":[1,1,1],"night":[2,1,0],"swap":0,"told":[11,7,9,23,26,21,6,1,14]},"moves":[["item",1],["ask",0],["next",0],["again",0],["ask",0],["next",0],["ask",0],["next",0],["ask",0],["next",0],["decide",1],["answer",-1],["next",0],["answer",2],["next",0]]}'],
+  ['choose','{"lang":0,"book":{"pieces":[],"items":[4,0],"wednesdays":[1],"said":[28,4,19,22],"stamps":[1,6],"used":[12,1],"told":[30,28,0,2],"last":[0,1,1],"streak":1,"gained":0,"day":3},"dealt":{"day":3,"stall":[[5,0],[3,1],[2,1]],"order":[0,2,1],"queue":true,"festival":false,"hard":[0,1],"leadingFirst":[true,false,true],"wording":[0,0,0],"night":[0,1,2],"swap":0,"told":[30,28,0,2]},"moves":[["item",1],["ask",1],["next",0],["ask",1],["again",0],["ask",0],["next",0]]}']
+]
+function oldSaveChecks() {
+  for(const [phase,text] of oldSaves) {
+    const {lang,book,g,owed}=unpack(text)
+    assert.equal(g.phase,phase); assert.equal(owed,undefined)
+    assert.equal(pack(lang,book,g),text,'An old save changes when it is read')
+    while(actions(g).length) { advance(g,...actions(g).at(-1)); record(book,g) }
+    assert(book.items.includes(g.item))
+  }
 }
 
 // ---- Faults found while playing, one check each ----
@@ -1472,7 +1566,7 @@ async function playByMouse(browser) {
 }
 
 try {
-  if(!process.argv.includes('faults') && !process.argv.includes('screens')) { texts(); ruleChecks(); wednesdayChecks(); saveChecks() }
+  if(!process.argv.includes('faults') && !process.argv.includes('screens')) { texts(); ruleChecks(); wednesdayChecks(); saveChecks(); oldSaveChecks(); nextDoorChecks() }
   // The single file is always built from what is being tested, and plays through the same tests.
   const single=build()
   assert.doesNotMatch(single,/(src|href)=(?!"data:)|@import|url\(/,'The single file points outside itself')

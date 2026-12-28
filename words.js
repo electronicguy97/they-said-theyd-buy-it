@@ -98,4 +98,65 @@ const hints = {
   ]
 }
 
-if (typeof module !== 'undefined') module.exports = { title, replies, stamps, pieces, pieceLines, pieceAgain, unheard, reasons, choices, times, labels, hints }
+// Next door's plan. Lists of three follow the decisions: shop, cart, close.
+const nextDoorWords = {
+  open: ["Check next door's plan", "옆집 봐 주기"], title: ["Next Door's Plan", "옆집 심사"],
+  machine: ["It's my night off. You take the objections.", "오늘 밤은 제가 쉽니다. 반론 좀 대신 해 주세요."],
+  plans: [
+    ["I'm renting a shop. I asked three customers.", "저 가게 얻을래요. 손님 셋한테 물어봤거든요."],
+    ["I'm selling just one cartload. I asked three customers.", "저 딱 한 수레만 팔래요. 손님 셋한테 물어봤거든요."],
+    ["I'm packing up. I asked three customers.", "저 접을래요. 손님 셋한테 물어봤거든요."]
+  ],
+  aside: ["Some of it might be my own guesses, though. I didn't mark them.", "적다 보니 제 짐작이 섞였을지도 몰라요. 표시는 안 해 놨어요."],
+  needs: [
+    ["A shop needs a customer who paid, and a problem that keeps coming back.", "가게는 내준 손님이 있고, 계속될 일이어야 합니다."],
+    ["One cartload needs a customer who paid, and a problem that ends soon.", "한 수레는 내준 손님이 있고, 곧 끝날 일이어야 합니다."],
+    ["Packing up is right when no customer paid.", "접기는 내준 손님이 없을 때 맞습니다."]
+  ],
+  task: ["Press the card that gets in the way. If nothing does, let it through.", "이 결정에 걸리는 카드를 누르세요. 없으면 통과시키세요."],
+  cards: [["Has it happened?", "겪은 적"], ["Did anyone pay?", "내준 것"], ["Will it go on?", "앞으로"]],
+  pass: ["Let it through", "통과"], guess: ["Next door's guess", "옆집 짐작"],
+  hint: ["Did they do it, or would they do it? Money, food and gifts all count as paying.", "한 일인가요, 하겠다는 말인가요? 돈 말고 음식이나 물건도 내준 것으로 칩니다."],
+  again: ["Another neighbor", "다른 옆집"], leave: ["Back to today's result", "오늘 결과로"],
+  // What the player pressed: nothing, what a customer said, or a guess.
+  right: {
+    pass: ['"No objection? Then I\'m off."', '"반론 없죠? 그럼 갑니다."'],
+    heard: ['"Oh. I wrote that down and never read it."', '"아차. 적어 놓고 그 줄은 안 읽었네요."'],
+    guess: ['"Oh. That one was my guess."', '"아. 그건 제 짐작이었네요."']
+  },
+  wrong: {
+    pass: ["You let it through.", "그냥 보내셨네요."],
+    heard: ["A customer did say that. It doesn't get in the way of this plan.", "손님이 한 말은 맞습니다. 이 결정에 걸리는 얘기는 아닙니다."],
+    guess: ["That's a guess, all right. This plan doesn't need it.", "옆집 짐작은 맞습니다. 이 결정에는 없어도 되는 말입니다."]
+  },
+  missed: ['The one to press was "{title}"', "걸리는 것은 '{title}' 카드였습니다."],
+  fine: ["This one was fine to let through.", "이번에는 그냥 보내도 됐습니다."],
+  why: {
+    pass: [
+      ["A customer paid, and it keeps happening.", "내준 손님이 있고, 계속되는 일입니다."],
+      ["A customer paid, and there's an end in sight.", "내준 손님이 있고, 끝나는 날도 있습니다."],
+      ["No customer paid for anything. Fine to pack up.", "뭘 내준 손님이 없습니다. 접어도 됩니다."]
+    ],
+    // The card that got in the way: what it said about paying, or about going on.
+    paid: {
+      Y: ["A customer already paid, in cash or in kind. Too soon to pack up.", "이미 돈이나 물건을 내준 손님이 있습니다. 접기엔 이릅니다."],
+      N: ["The customer got by without paying for anything.", "손님이 돈도 물건도 안 쓰고 넘긴 일입니다."],
+      G: ["Next door is guessing that people would pay. No customer said they paid.", "돈을 낼 거라는 건 옆집 짐작입니다. 뭘 내줬다는 손님은 없습니다."]
+    },
+    next: {
+      E: ["It won't last. The rent will.", "오래갈 일이 아닌데 월세는 다달이 나갑니다."],
+      G: ["Only next door says it will go on. No customer did.", "계속될 거라는 건 옆집 짐작입니다. 그렇게 말한 손님은 없습니다."]
+    }
+  },
+  // What next door guessed about each thing, card by card. A number is that item's easy or hard quote.
+  guesses: [
+    [0, ["I'd pay ten bucks for a spot in line.", "자리만 맡아 주면 만 원은 낼 거예요."], 0],
+    [1, 0, ["Guests will overstay next month, too.", "다음 달에도 손님들은 눌러앉을 거예요."]],
+    [0, 0, 0],
+    [1, 0, 0],
+    [0, 0, ["Strangers will keep waving next month.", "다음 달에도 모르는 분들이 인사할 거예요."]],
+    [1, 0, 0]
+  ]
+}
+
+if (typeof module !== 'undefined') module.exports = { title, replies, stamps, pieces, pieceLines, pieceAgain, unheard, reasons, choices, times, labels, hints, nextDoorWords }

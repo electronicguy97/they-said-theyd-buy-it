@@ -254,6 +254,40 @@ function record(book, g) {
   }
 }
 
+// Next door's plan. Each word is three cards: has it happened, did anyone pay, will it go on.
+// Y yes, N no (paid: solved it for free), E it ends, G next door's own guess.
+// For a shop, a cart and packing up: nothing gets in the way, the card about paying does, or the one about going on.
+const plans = [
+  [['YYY', 'GYY'], ['YGY', 'GGY'], ['YYE', 'GYE', 'YYG', 'GYG']],
+  [['YYE', 'GYE'], ['YNE', 'GNE', 'YGE', 'GGE'], []],
+  [['YNE', 'YNG', 'NNE', 'NNG', 'GNE', 'GNG'], ['YYE', 'YYG', 'GYE', 'GYG'], []]
+]
+// answer: the topic of the card that gets in the way, or -1.
+const planList = plans.flatMap((row, decision) => row.flatMap((list, i) => list.map(marks => ({ decision, marks, answer: [-1, 1, 2][i] }))))
+
+function planKind({ marks, answer }) {
+  return answer < 0 ? 'pass' : marks[answer] === 'G' ? 'guess' : 'heard'
+}
+
+// Every card that can say this about the topic.
+function tellings(item, decision, topic, mark) {
+  if (mark === 'G') return [{ topic, mark }]
+  // A cartload needs something left to sell to: not what happened once, and not the hat's election tomorrow.
+  const facts = mark === 'E' ? decision === 1 ? [5] : [5, 6] : [topic * 2 + Number(mark === 'N')]
+  return facts.flatMap(fact => [false, true].map(second => ({ topic, mark, fact, second })))
+    .filter(card => !(decision === 1 && item === 4 && card.fact === 5 && card.second))
+}
+
+// seen: things from finished days. last: the thing to leave out, unless it is the only one.
+function nextDoorPlan(seen, last) {
+  const kind = pick(['pass', 'heard', 'guess'])
+  const { decision, marks, answer } = pick(planList.filter(plan => planKind(plan) === kind))
+  const others = seen.filter(item => item !== last)
+  const item = others.length ? pick(others) : last
+  const cards = [...marks].map((mark, topic) => pick(tellings(item, decision, topic, mark)))
+  return { item, decision, answer, cards: shuffle(cards), pressed: null }
+}
+
 const collected = ['pieces', 'items', 'wednesdays', 'said', 'stamps']
 
 // Put what two tabs collected together. Everything else is taken from the first.
@@ -308,5 +342,6 @@ function unpack(text) {
 }
 
 if (typeof module !== 'undefined') module.exports = {
-  ITEMS, badges, emptyBook, stallItems, deal, begin, factIndex, secondTelling, onlyLeading, objections, stamp, decisive, actions, advance, record, join, pack, unpack
+  ITEMS, badges, emptyBook, stallItems, deal, begin, factIndex, secondTelling, onlyLeading, objections, stamp, decisive, actions, advance, record, join, pack, unpack,
+  plans, planList, planKind, tellings, nextDoorPlan
 }
