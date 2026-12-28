@@ -27,6 +27,8 @@ The game starts in English. The button at the top right switches to Korean, also
 4. **Night.** The objection machine has up to two objections to your decision. Answer each with a card, or say nothing. It cuts gold cards apart. If a card speaks against your decision, you may change it once. That ends the night, so if you change it at the first objection, there is no second objection.
 5. **Next month.** You see what happened, and why you got the stamp you got.
 
+From the third day on you can check next door's plan once your day is over. Now you are the objection machine: press the card that gets in the way of their decision, or let it through. This part is not saved.
+
 There are six things to sell, and each of them can turn out three ways. The stamp book keeps the stamps, the lines you put in a customer's mouth, and the 18 Wednesdays you got right.
 
 ![The machine cuts a gold card into your question and the customer's "Yes"](images/night-en.png)
