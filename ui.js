@@ -376,7 +376,8 @@ function showMore() {
 
 function stampPage() {
   const blank=`<li class="blank" aria-label="${label('blank')}"></li>`
-  return `<ol class="slots">${pieces.map((p,i)=>book.pieces.includes(i)?`<li class="inked">${t(p)}</li>`:blank).join('')}</ol>
+  const none=book.pieces.length+book.stamps.length ? '' : `<p class="none">${label('stampsEmpty')}</p>`
+  return `${none}<ol class="slots">${pieces.map((p,i)=>book.pieces.includes(i)?`<li class="inked">${t(p)}</li>`:blank).join('')}</ol>
     <ul class="stamps">${badges.map((name,i)=>book.stamps.includes(i)
       ? `<li><strong>${t(stamps[name][0])}</strong><small>${t(stamps[name][1])}</small></li>`:blank).join('')}</ul>`
 }

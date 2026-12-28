@@ -1420,6 +1420,92 @@ const faults=[
     const png=readFileSync(join(root,picture.slice(base.length)))
     assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,630])
     assert(/<link rel="icon" href="data:image\/png;base64,[^"]+">/.test(html),'No icon')
+  }],
+  ['A finger has 44px for the stamps and the language on a phone',async(page,width,language)=>{
+    if(width>760) return
+    const size=page.viewportSize()
+    try {
+      for(const w of [width,375]) {
+        await page.setViewportSize({width:w,height:size.height})
+        await scene(page,{language})
+        const seen=await page.evaluate(()=>['collection','language'].map(id=>{
+          const node=$('#'+id), box=node.getBoundingClientRect(), x=box.left+box.width/2
+          const hit=(x,y)=>document.elementFromPoint(x,y)?.closest('button')===node
+          let height=0
+          for(let y=.5;y<90;y++) height+=hit(x,y)
+          return {height,top:hit(x,.5),below:hit(x,box.bottom+7),left:hit(box.left-1,box.top+5),right:hit(box.right+1,box.top+5)}
+        }))
+        for(const one of seen) assert(one.height>=44 && one.top && one.below && one.left && one.right,`${w}: ${JSON.stringify(one)}`)
+      }
+    } finally { await page.setViewportSize(size) }
+  }],
+  ['The empty book of stamps says what it is for',async(page,width,language)=>{
+    const line=()=>page.evaluate(()=>{
+      openPage(0)
+      const none=$('#page .none'), text=none?.textContent, clear=!none || none.getBoundingClientRect().bottom<=$('#page .slots').getBoundingClientRect().top
+      $('#book').close()
+      return [text,clear]
+    })
+    await scene(page,{language})
+    assert.deepEqual(await line(),[shared.labels.stampsEmpty[language],true])
+    for(const kept of [{stamps:[0]},{pieces:[1]}]) {
+      await scene(page,{language,book:kept})
+      assert.deepEqual(await line(),[undefined,true],JSON.stringify(kept))
+    }
+  }],
+  ['The line under the stall keeps its buttons whole on a phone',async(page,width,language)=>{
+    if(width>760) return
+    const size=page.viewportSize()
+    const look=()=>page.evaluate(()=>{
+      const box=$('#rail'), text=box.querySelector('span')?.getBoundingClientRect()
+      return {out:[...box.querySelectorAll('button,strong,span')].filter(n=>{const r=n.getBoundingClientRect(); return r.width && (r.left<0 || r.right>innerWidth || n.scrollWidth>n.clientWidth+1)}).length,page:document.documentElement.scrollWidth-innerWidth,text:text?.width}
+    })
+    try {
+      for(const w of [width,375]) {
+        await page.setViewportSize({width:w,height:size.height})
+        for(const big of [false,true]) {
+          await page.evaluate(big=>{ for(const n of document.querySelectorAll('style.big')) n.remove(); if(big) document.head.insertAdjacentHTML('beforeend','<style class="big">#rail *{font-size:26px!important}</style>') },big)
+          for(const dealt of ['morning','right','wrong','cart']) {
+            await scene(page,{language,truth:dealt==='cart'?1:0,moves:dealt==='morning'?[]:[['item',0],...[0,1,2].flatMap(()=>[['ask',0],['next',0]]),['decide',{right:0,wrong:2,cart:1}[dealt]],['answer',-1],['next',0],['answer',-1],['next',0]]})
+            if(dealt==='morning') await page.evaluate(()=>{ g=begin(deal(1,emptyBook())); render(null,false) })
+            const seen=await look()
+            assert.deepEqual([seen.out,seen.page],[0,0],`${w} ${dealt} ${big}`)
+            if(dealt==='morning' && w<=360) assert(seen.text>w*.85,`${w}: the text is ${seen.text}px wide`)
+          }
+        }
+      }
+    } finally { await page.setViewportSize(size); await page.evaluate(()=>{ for(const n of document.querySelectorAll('style.big')) n.remove() }) }
+  }],
+  ['High contrast shows which tab is open and which Wednesdays were seen',async(page,width,language)=>{
+    await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'})
+    try {
+      await scene(page,{language,book:{items:[0],wednesdays:[0]}})
+      const pips=await page.evaluate(()=>[...document.querySelectorAll('.pips i')].slice(0,2).map(n=>getComputedStyle(n).backgroundColor))
+      assert.notEqual(pips[0],pips[1])
+      for(const n of [0,1,2]) {
+        const tabs=await page.evaluate(n=>{ openPage(n); const all=[...document.querySelectorAll('nav button')].map(b=>getComputedStyle(b).backgroundColor); $('#book').close(); return all },n)
+        assert.deepEqual(tabs.map(color=>tabs.filter(c=>c===color).length),[0,1,2].map(i=>i===n?1:2),`${n}: ${tabs}`)
+      }
+    } finally { await page.emulateMedia({forcedColors:'none',reducedMotion:'reduce'}) }
+  }],
+  ['The time on the result touches neither the sign nor the stamp',async(page,width,language)=>{
+    if(width>440) return
+    for(const book of [{},{gained:5}]) for(let item=0;item<ITEMS;item++) {
+      await scene(page,{language,item,book,moves:dayDone})
+      const seen=await page.evaluate(()=>{
+        const box=node=>node.getBoundingClientRect(), time=box($('#time'))
+        const meets=[...document.querySelectorAll('#sign,#effect *,.mark,#collection,#play')].filter(n=>{const b=box(n); return b.width && b.right>time.left && b.left<time.right && b.bottom>time.top && b.top<time.bottom}).map(n=>n.id||n.className)
+        return [getComputedStyle($('#time')).fontSize,$('#time').scrollWidth>$('#time').clientWidth+1,meets]
+      })
+      assert.deepEqual(seen,[width===320 && !language?'10px':'11px',false,[]],`item ${item}`)
+    }
+  }],
+  ['A save brings nothing into the day that no day is dealt',()=>{
+    const g=begin(deal(3,emptyBook())), saved=JSON.parse(pack(0,emptyBook(),g))
+    Object.assign(saved.dealt,{extra:1,phase:'end',cards:[1]})
+    const back=unpack(JSON.stringify(saved))
+    assert.deepEqual(back.g,g)
+    assert.deepEqual(JSON.parse(pack(0,back.book,back.g)).dealt,JSON.parse(JSON.stringify(g.dealt)))
   }]
 ]
 // One finished day, and next door with exactly these three cards in the order of the topics.

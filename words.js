@@ -67,6 +67,7 @@ const labels = {
   return: ["Returned", "도로 나옴"], machine: ["Objection machine", "반론 자판기"],
   settled: ["What settled it", "이걸로 정해졌습니다"], turned: ["What changed your mind", "여기서 마음을 바꿨습니다"], wrong: ["Where it went wrong", "여기서 어긋났습니다"],
   book: ["Stamps", "도장첩"], said: ["Things I Said", "내가 한 말"], wednesdays: ["Wednesdays", "수요일 장부"],
+  stampsEmpty: ["Every Wednesday ends with a stamp.", "수요일이 끝날 때마다 도장을 찍어 드립니다."],
   saidEmpty: ["Nothing yet. Keep it that way.", "아직 없습니다. 비워 두셔도 됩니다."],
   tabOnly: ["Can't save. Close this tab and new progress is lost.", "저장이 안 됩니다. 이 탭을 닫으면 새로 한 것이 사라집니다."],
   nowhere: ["Can't save. Reload or close, and new progress is lost.", "저장이 안 됩니다. 새로고침하거나 닫으면 새로 한 것이 사라집니다."],

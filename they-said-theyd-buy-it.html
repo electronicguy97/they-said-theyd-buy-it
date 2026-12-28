@@ -249,7 +249,7 @@ b+.pair { margin-top:0 }
 }
 .num { font:bold 15px monospace; letter-spacing:.1em }
 .empty .num { font-size:26px; opacity:.66 }
-.card .num { position:absolute; left:14px; top:10px; color:#84524a }
+.card .num { position:absolute; left:14px; top:10px; color:#6e3b34 }
 .card { padding-top:36px; justify-content:flex-start }
 .card .small,.status { position:absolute; top:5px; right:11px }
 .card .small { background:#ffedbb; color:#6e3632; border-color:#984933; box-shadow:none; padding:3px 8px }
@@ -402,6 +402,7 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
 #page .slots { font-size:24px; font-weight:1000; color:var(--sun); gap:8px; margin:4px 0 18px }
 #page .slots>* { min-height:48px; min-width:84px; padding:6px 10px; display:grid; place-items:center }
 #page .blank { border:2px dashed #8d6a62; background:#2a1d33 }
+.none { margin:4px 0 12px; text-align:center }
 .stamps { display:grid; grid-template-columns:repeat(4,1fr); gap:10px }
 .stamps li { min-height:78px; padding:8px; border:4px double #ff896c; color:#ff896c; text-align:center; font-size:16px }
 .stamps small { display:block; color:#ffe3b8; font-size:13px; margin-top:4px }
@@ -446,6 +447,9 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   header { inset:6px 2% auto;gap:5px }
   #time,#language,#collection { font-size:12px; padding:5px 7px; border-width:2px; box-shadow:0 2px var(--ink) }
   #time:before { display:none }
+  /* A finger gets more room than the button shows: up to the edge of the screen, and 2px to each side. */
+  #language,#collection { position:relative }
+  #language:after,#collection:after { content:''; position:absolute; inset:-8px -4px -11px }
   #collection { gap:2px }
   #collection>span { height:16px; width:13px; min-width:0; border-width:1px }
   #collection .inked { padding:0; border-width:1px; background:#a62d2c }
@@ -474,9 +478,11 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   .key em { bottom:-12px; font-size:12px }
   .response .minor { max-width:28% }
   .response .go:after { display:none }
-  #rail { min-height:45px; gap:4px; padding:6px 3px 8px }
+  #rail { flex-wrap:wrap; min-height:45px; gap:4px; padding:6px 3px 8px }
+  [data-phase=visit] #rail { flex-wrap:nowrap }
   #rail:has(span) strong { display:none }
-  #rail span { font-size:13px; text-align:left; margin-right:auto }
+  /* The text stands beside the buttons as long as it is not a thin column there. */
+  #rail span { flex:1 1 11.5em; font-size:13px; text-align:left; margin-right:auto }
   #hand { grid-template-columns:1fr; gap:9px }
   .card,.empty { min-height:74px; padding:9px 12px; flex-direction:row; align-items:center }
   .card { gap:6px; font-size:14px }
@@ -530,7 +536,7 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   #collection>span { width:9px; height:14px }
   #unsaved { font-size:12px }
   /* Narrow enough to stand beside the shop sign. */
-  [data-phase=end] #time { width:min-content; margin:0 auto -9px -3px; padding:2px 1px; font-size:10px; line-height:1.05; letter-spacing:-.02em; text-align:center; overflow-wrap:normal }
+  [data-phase=end] #time { width:min-content; margin:0 auto -9px -3px; padding:2px 1px; font-size:11px; line-height:1.05; letter-spacing:-.02em; text-align:center; overflow-wrap:normal }
   :lang(ko) [data-phase=end] #time { width:46px; margin-bottom:0 }
   /* Both buttons in one row under the stamp, or the cards leave a small screen. */
   .ending:has([data-action=visit]) div:nth-child(2) { grid-row:1 }
@@ -575,6 +581,13 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   .needs button { padding:5px 10px }
   [data-phase=visit] #rail { min-height:0; padding-block:4px }
 }
+@media(max-width:360px) {
+  [data-phase=morning] #rail span { flex-basis:100% }
+}
+@media(max-width:359px) {
+  /* Larger, it would reach the painted sign. */
+  :lang(en) [data-phase=end] #time { font-size:10px }
+}
 @media(max-width:340px) {
   [data-phase=end] #scene { height:150px }
   #unsaved:not([hidden])+#scene { min-height:70px }
@@ -590,6 +603,12 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   .week li { display:grid; grid-template-columns:96px 1fr; column-gap:10px }
   .week li>:nth-child(2) { grid-row:1/3 }
   .week b,.week small { grid-column:2; margin:0 }
+}
+/* High contrast takes the colours away that tell which tab is open and which Wednesday was seen. */
+@media(forced-colors:active) {
+  nav [aria-current] { forced-color-adjust:none; background:Highlight; color:HighlightText; border-color:Highlight }
+  nav [aria-current]:focus-visible { outline-color:CanvasText }
+  .pips .on { forced-color-adjust:none; background:CanvasText; border-color:CanvasText }
 }
 </style>
 <main>
@@ -951,11 +970,14 @@ function unpack(text) {
     && tuple(d.wording, [2, 2, 2]) && below(2)(d.swap) && typeof d.queue === 'boolean' && typeof d.festival === 'boolean'
     && Array.isArray(d.told) && list(d.told, ITEMS * 7).length === d.told.length
     && Array.isArray(d.hard) && d.hard.length === Math.min(3, day - 1) && list(d.hard, 3).length === d.hard.length
-  let g = begin(sound ? d : deal(day, book))
+  // Only what a day is dealt, whatever else stands there.
+  const { stall, order, queue, festival, hard, leadingFirst, wording, night, swap, told } = d ?? {}
+  const dealt = sound ? { day, stall, order, queue, festival, hard, leadingFirst, wording, night, swap, told } : deal(day, book)
+  let g = begin(dealt)
   book.day = Math.max(day, isDay(old?.day) ? old.day : 1)
   if (sound && Array.isArray(saved.moves)) for (const move of saved.moves) {
     if (!actions(g).some(([action, value]) => action === move?.[0] && value === move[1])) {
-      g = begin(d)
+      g = begin(dealt)
       break
     }
     advance(g, move[0], move[1])
@@ -1692,6 +1714,7 @@ const labels = {
   return: ["Returned", "도로 나옴"], machine: ["Objection machine", "반론 자판기"],
   settled: ["What settled it", "이걸로 정해졌습니다"], turned: ["What changed your mind", "여기서 마음을 바꿨습니다"], wrong: ["Where it went wrong", "여기서 어긋났습니다"],
   book: ["Stamps", "도장첩"], said: ["Things I Said", "내가 한 말"], wednesdays: ["Wednesdays", "수요일 장부"],
+  stampsEmpty: ["Every Wednesday ends with a stamp.", "수요일이 끝날 때마다 도장을 찍어 드립니다."],
   saidEmpty: ["Nothing yet. Keep it that way.", "아직 없습니다. 비워 두셔도 됩니다."],
   tabOnly: ["Can't save. Close this tab and new progress is lost.", "저장이 안 됩니다. 이 탭을 닫으면 새로 한 것이 사라집니다."],
   nowhere: ["Can't save. Reload or close, and new progress is lost.", "저장이 안 됩니다. 새로고침하거나 닫으면 새로 한 것이 사라집니다."],
@@ -3081,7 +3104,8 @@ function showMore() {
 
 function stampPage() {
   const blank=`<li class="blank" aria-label="${label('blank')}"></li>`
-  return `<ol class="slots">${pieces.map((p,i)=>book.pieces.includes(i)?`<li class="inked">${t(p)}</li>`:blank).join('')}</ol>
+  const none=book.pieces.length+book.stamps.length ? '' : `<p class="none">${label('stampsEmpty')}</p>`
+  return `${none}<ol class="slots">${pieces.map((p,i)=>book.pieces.includes(i)?`<li class="inked">${t(p)}</li>`:blank).join('')}</ol>
     <ul class="stamps">${badges.map((name,i)=>book.stamps.includes(i)
       ? `<li><strong>${t(stamps[name][0])}</strong><small>${t(stamps[name][1])}</small></li>`:blank).join('')}</ul>`
 }

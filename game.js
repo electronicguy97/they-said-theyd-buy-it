@@ -334,11 +334,14 @@ function unpack(text) {
     && tuple(d.wording, [2, 2, 2]) && below(2)(d.swap) && typeof d.queue === 'boolean' && typeof d.festival === 'boolean'
     && Array.isArray(d.told) && list(d.told, ITEMS * 7).length === d.told.length
     && Array.isArray(d.hard) && d.hard.length === Math.min(3, day - 1) && list(d.hard, 3).length === d.hard.length
-  let g = begin(sound ? d : deal(day, book))
+  // Only what a day is dealt, whatever else stands there.
+  const { stall, order, queue, festival, hard, leadingFirst, wording, night, swap, told } = d ?? {}
+  const dealt = sound ? { day, stall, order, queue, festival, hard, leadingFirst, wording, night, swap, told } : deal(day, book)
+  let g = begin(dealt)
   book.day = Math.max(day, isDay(old?.day) ? old.day : 1)
   if (sound && Array.isArray(saved.moves)) for (const move of saved.moves) {
     if (!actions(g).some(([action, value]) => action === move?.[0] && value === move[1])) {
-      g = begin(d)
+      g = begin(dealt)
       break
     }
     advance(g, move[0], move[1])
