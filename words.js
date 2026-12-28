@@ -101,7 +101,7 @@ const hints = {
 // Next door's plan. Lists of three follow the decisions: shop, cart, close.
 const nextDoorWords = {
   open: ["Check next door's plan", "옆집 봐 주기"], title: ["Next Door's Plan", "옆집 심사"],
-  machine: ["It's my night off. You take the objections.", "오늘 밤은 제가 쉽니다. 반론 좀 대신 해 주세요."],
+  machine: ["It's my night off. You do the objecting.", "오늘 밤은 제가 쉽니다. 반론 좀 대신 해 주세요."],
   plans: [
     ["I'm renting a shop. I asked three customers.", "저 가게 얻을래요. 손님 셋한테 물어봤거든요."],
     ["I'm selling just one cartload. I asked three customers.", "저 딱 한 수레만 팔래요. 손님 셋한테 물어봤거든요."],
@@ -135,7 +135,7 @@ const nextDoorWords = {
     pass: [
       ["A customer paid, and it keeps happening.", "내준 손님이 있고, 계속되는 일입니다."],
       ["A customer paid, and there's an end in sight.", "내준 손님이 있고, 끝나는 날도 있습니다."],
-      ["No customer paid for anything. Fine to pack up.", "뭘 내준 손님이 없습니다. 접어도 됩니다."]
+      ["No customer said they paid. Fine to pack up.", "뭘 내줬다는 손님은 없습니다. 접어도 됩니다."]
     ],
     // The card that got in the way: what it said about paying, or about going on.
     paid: {

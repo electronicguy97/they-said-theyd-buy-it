@@ -477,7 +477,7 @@ const items = [
       ["I bought the mailman a coffee. He told me who's who.", "집배원한테 커피를 사 드렸어요. 누가 누군지 다 알려 주던데요."],
       ["I call everyone Doc. They all turn around.", "다들 선생님이라고 불러요. 다 돌아보던데요."],
       ["Every morning. The mailman whispers names to me. Nicknames, too.", "아침마다요. 이젠 집배원이 별명까지 귀띔해 줘요."],
-      ["All week long. The family reunion ends Wednesday.", "이번 주 내내요. 집안 모임이 수요일이면 끝나요."],
+      ["Every day until Wednesday. That's when the family reunion ends.", "수요일까지는 매일이요. 그날 집안 모임이 끝나요."],
       ["Once. He was waving at the man behind me.", "한 번이요. 제 뒤에 있는 사람한테 한 거였어요."]
     ],
     facts2: [
