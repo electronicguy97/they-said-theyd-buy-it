@@ -1017,3 +1017,17 @@ const faults=[
     const [mine,text]=await page.evaluate(()=>[$('#language').lang,$('#language').textContent])
     assert.equal(mine,text==='English'?'en':'ko')
   }],
+  ['On a phone on its side the answer and Next are on the screen after a card',async(page,width,language)=>{
+    if(width!==768) return
+    const size=page.viewportSize()
+    try {
+      for(const height of [300,360]) for(const [truth,answer] of [[0,1],[0,2],[2,2]]) {
+        await page.setViewportSize({width:740,height})
+        await scene(page,{language,truth,night:[1,2,0],moves:[['item',0],['ask',1],['next',0],['ask',0],['next',0],['ask',0],['next',0],['decide',1]]})
+        await page.evaluate(()=>scrollTo(0,1e6))
+        await page.locator(`[data-action=answer][data-value="${answer}"]`).click()
+        const out=await page.evaluate(()=>[...document.querySelectorAll('#play button')].map(n=>n.getBoundingClientRect()).filter(r=>r.top<0||r.bottom>innerHeight).length)
+        assert.equal(out,0,`${height}: a button is off the screen`)
+      }
+    } finally { await page.setViewportSize(size) }
+  }],

@@ -239,6 +239,8 @@ function render(focus, animate) {
   cancelAnimationFrame(walking)
   paint()
   if(focus) $(focus)?.focus({preventScroll:true})
+  // On a phone on its side the player was down at the cards, and what comes next stands above them.
+  if(animate) for(const node of [$('#play'),...document.querySelectorAll('#play .go,#play .row')]) node.scrollIntoView({block:'nearest'})
   if (!animate || motion.matches) return
   if(g.phase==='ask') {
     const start=performance.now()
@@ -384,6 +386,10 @@ document.addEventListener('click',e=>{
     const dx=scene.width/2+47*scene.height/124-oldCard.x-oldCard.width/2
     const dy=scene.height*.7-oldCard.y-oldCard.height/2
     const result=g.answers.at(-1).result
+    // The page may have moved since the press. A cut card starts where it was pressed.
+    const from=result==='cut' ? oldCard : card.getBoundingClientRect()
+    const dx=scene.x+scene.width/2+47*scene.height/124-from.x-from.width/2
+    const dy=scene.y+scene.height*.7-from.y-from.height/2
     const slot=`translate(${dx}px,${dy}px) scale(.25)`
     if(result==='cut') {
       // Send the intact gold paper in. Only the customer's words come back.
