@@ -997,3 +997,12 @@ const faults=[
     await page.reload()
     assert.equal((await mark())[0],full,'Still the same after a reload')
   }],
+  ['On the result every card can be read, also one that turned over',async(page,width,language)=>{
+    // A regular customer speaks against one cartload, and the player stays with it.
+    await scene(page,{language,truth:0,night:[2,1,0],moves:[['item',0],['ask',0],['next',0],['ask',0],['next',0],['ask',0],['next',0],['decide',1],['answer',2]]})
+    const turned=()=>page.evaluate(()=>[$('.flip .words'),getComputedStyle($('.flip .words')).transform])
+    assert.notEqual((await turned())[1],'none','At night it turns over')
+    await page.evaluate(()=>{ advance(g,'next'); advance(g,'answer',-1); advance(g,'next'); render(null,false) })
+    assert.equal((await state(page)).g.phase,'end')
+    assert.equal((await turned())[1],'none','Its text is upside down')
+  }],
