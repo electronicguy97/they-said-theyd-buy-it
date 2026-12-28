@@ -1150,6 +1150,213 @@ const faults=[
     await scene(page,{language,moves:[]})
     assert(!(await shown())[0].includes(line),'It comes back on a later day')
   }],
+  ["From the third day on, next door's plan waits beside \"Another day\"",async(page,width,language)=>{
+    const shown=()=>page.evaluate(()=>[...document.querySelectorAll('#play button')].map(n=>n.dataset.action))
+    for(let n=0;n<dayDone.length;n++) { await scene(page,{language,moves:dayDone.slice(0,n)}); assert(!(await shown()).includes('visit'),'Too early') }
+    // The last press of the day leads here, and the focus still goes to the next day.
+    await click(page,'next')
+    assert.deepEqual(await shown(),['replay','visit'])
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.action),'replay')
+    assert.equal(await page.locator('[data-action=visit]').innerText(),next.open[language])
+    for(const [day,there] of [[1,false],[2,false],[3,true],[40,true]]) {
+      await page.evaluate(day=>{ g.day=day; render(null,false) },day)
+      assert.equal((await shown()).includes('visit'),there,'Day '+day)
+    }
+  }],
+  ['Before the press nothing in the page tells which card is a guess',async(page,width,language)=>{
+    await scene(page,{language,moves:dayDone})
+    const {pages,cards,looks}=await page.evaluate(plans=>{
+      const pages={}, cards=new Set(), looks=new Set()
+      for(const help of [0,1]) for(const {item,...plan} of plans) {
+        visit={item,decision:plan.decision,answer:plan.answer,cards:[2,0,1].map(i=>plan.cards[i]),pressed:null}
+        hint=help
+        render(null,false)
+        for(const card of $('#hand').children) {
+          const css=[card,card.querySelector('.words')].map(n=>{const s=getComputedStyle(n), b=[s,getComputedStyle(n,'::before'),getComputedStyle(n,'::after')]; return b.map(s=>[s.color,s.background,s.border,s.font,s.clipPath,s.boxShadow,s.content,s.transform,s.opacity].join()).join()})
+          looks.add(css.join())
+          card.querySelector('.words').textContent=''
+          // All that is left is the seat and the title.
+          const bare=card.cloneNode(true); bare.dataset.value=''; bare.querySelector('.num').textContent=''; cards.add(bare.outerHTML)
+        }
+        // How long the texts are moves the scene, and any reader sees that anyway.
+        ;(pages[[help,item,plan.decision]]??=new Set()).add(document.documentElement.outerHTML.replace(/ (width|style)="[^"]*"/g,''))
+      }
+      visit=null; hint=0; render(null,false)
+      return {pages:Object.values(pages).map(set=>set.size),cards:[...cards],looks:looks.size}
+    },items.flatMap((_,item)=>rules.planList.map(plan=>({...plan,item,cards:[...plan.marks].map((mark,topic)=>tellings(item,plan.decision,topic,mark)[0])}))))
+    assert.deepEqual([...new Set(pages)],[1],'The page is not the same for a guess and a customer')
+    assert.equal(cards.length,1,cards.join('\n')); assert.equal(looks,1,'A card looks different')
+    assert.equal(pages.length,2*3*ITEMS)
+    // What a screen reader says is the title and the text.
+    await neighbor(page,language,'GGY')
+    const own=await page.evaluate(()=>visit.cards.map(c=>[c.topic,visitWords(c)]))
+    for(const [topic,text] of own) assert.equal(await page.getByRole('button',{name:`${next.cards[topic][language]} ${text}`,exact:true}).count(),1,text)
+    assert(!(await page.locator('body').innerText()).includes(next.guess[language]))
+    for(const line of [next.title,items[0].item,next.machine,next.plans[0],next.aside,next.needs[0],next.task,next.pass]) assert((await page.locator('#desk').innerText()).includes(line[language]),line[0])
+  }],
+  ['After the press the guesses turn gold, the answer has a frame and the lines say why',async(page,width,language)=>{
+    await scene(page,{language,moves:dayDone})
+    const plans=rules.planList.flatMap((plan,n)=>[-1,0,1,2].map(topic=>({...plan,topic,item:n%ITEMS,cards:[...plan.marks].map((mark,i)=>tellings(n%ITEMS,plan.decision,i,mark)[0])})))
+    const seen=await page.evaluate(plans=>plans.map(({topic,item,decision,answer,cards},n)=>{
+      const order=n%2?[2,0,1]:[0,1,2]
+      visit={item,decision,answer,cards:order.map(i=>cards[i]),pressed:null}
+      hint=1
+      render(null,false)
+      ready=0
+      $(`[data-action=judge][data-value="${topic<0?-1:order.indexOf(topic)}"]`).click()
+      const of=(test)=>order.filter((_,i)=>test($('#hand').children[i])).sort()
+      return {gold:of(n=>n.querySelector('.gold')??n.matches('.gold')),named:of(n=>n.textContent.includes(t(nextDoorWords.guess))),framed:of(n=>n.matches('.key')),
+        frames:[...document.querySelectorAll('.key')].map(n=>getComputedStyle(n).outlineStyle+parseFloat(getComputedStyle(n).outlineWidth)),pass:$('#play .key')?.textContent??'',
+        lines:[...document.querySelectorAll('#play .bubble p')].map(n=>n.textContent),needs:$('#play').textContent.includes(t(nextDoorWords.needs[decision])),
+        left:document.querySelectorAll('[data-action=judge]:not([disabled]),[data-action=hint]').length,hint,rail:[...document.querySelectorAll('#rail button')].map(n=>n.textContent),
+        covered:[...document.querySelectorAll('.status')].some(n=>{
+          const a=n.getBoundingClientRect(), range=document.createRange()
+          range.selectNodeContents(n.parentNode.querySelector('.words'))
+          return [...range.getClientRects()].some(b=>a.left<b.right && b.left<a.right && a.top+2<b.bottom && b.top+2<a.bottom)
+        }),focus:document.activeElement.id,live:$('#play').ariaLive,frozen:[item,decision,answer].join()===[visit.item,visit.decision,visit.answer].join()}
+    }),plans)
+    plans.forEach(({topic,marks,decision,answer},n)=>{
+      const got=seen[n], name=[marks,decision,topic].join(' '), mark=marks[topic], what=topic<0?'pass':mark==='G'?'guess':'heard', guesses=[0,1,2].filter(i=>marks[i]==='G')
+      const why=answer<0 ? next.why.pass[decision] : answer===2 ? next.why.next[marks[2]] : next.why.paid[marks[1]]
+      const lines=topic===answer ? [next.right[what],why] : [next.wrong[what],answer<0?next.fine:next.missed.map((line,l)=>line.replace('{title}',next.cards[answer][l])),why]
+      assert.deepEqual(got.lines,lines.map(line=>line[language]),name)
+      assert.deepEqual([got.gold,got.named],[guesses,guesses],name)
+      assert.deepEqual([got.framed,got.pass],answer<0?[[],next.pass[language]]:[[answer],''],name)
+      assert.deepEqual(got.frames,['solid4'],name)
+      assert.equal(got.covered,false,name+': the label covers the words')
+      assert.deepEqual([got.left,got.hint,got.focus,got.live,got.needs,got.frozen],[0,0,'play','polite',true,true],name)
+      assert.deepEqual(got.rail,[next.again[language],next.leave[language]])
+    })
+  }],
+  ["Next door's plan leaves the save, the day and the book as they were",async(page,width,language)=>{
+    if(width!==360) return // The same code at every size.
+    await scene(page,{language,moves:dayDone})
+    const kept=()=>page.evaluate(()=>[JSON.stringify({...localStorage}),JSON.stringify({...sessionStorage}),JSON.stringify([g,book,owed,unsaved])])
+    await page.reload()
+    const before=await kept(), screen=await page.locator('main').innerHTML()
+    const same=async when=>assert.deepEqual(await kept(),before,when)
+    await press(page,'visit'); await same('Opened')
+    await press(page,'hint'); await press(page,'hint'); await same('Hint')
+    for(let n=0;n<4;n++) { await press(page,'judge',n-1); await same('Pressed'); await press(page,'visit'); await same('Another one') }
+    await page.reload(); await same('Reloaded')
+    assert.equal(await page.locator('main').innerHTML(),screen,'A reload goes back to the result')
+    await press(page,'visit'); await press(page,'judge',0); await press(page,'leave'); await same('Back')
+    assert.equal(await page.locator('main').innerHTML(),screen,'The result is the same')
+    // The language is saved as always, and nothing else with it.
+    await press(page,'visit'); await press(page,'language'); await press(page,'language'); await same('Language there and back')
+    // The next day starts from here as if nothing had happened.
+    await press(page,'judge',0); await press(page,'leave'); await press(page,'replay')
+    assert.deepEqual((await state(page)).g.day,6)
+  }],
+  ['A save from an older version goes on where it was, and is not rewritten',async(page,width)=>{
+    if(width!==360) return // The same code at every size.
+    for(const [phase,text] of oldSaves) {
+      const key=await page.evaluate(()=>storageKey), stored=()=>page.evaluate(k=>localStorage.getItem(k),key)
+      await page.evaluate(([k,v])=>{ sessionStorage.clear(); localStorage.clear(); localStorage.setItem(k,v) },[key,text])
+      await page.reload()
+      assert.equal(await stored(),text)
+      const old=JSON.parse(text), {g,book}=await state(page)
+      assert.deepEqual([g.phase,g.moves,g.dealt,book.items,book.day],[phase,old.moves,old.dealt,old.book.items,old.book.day])
+      if(phase!=='end') continue
+      await press(page,'visit'); await press(page,'judge',1); await press(page,'leave')
+      assert.equal(await stored(),text)
+    }
+  }],
+  ["The language changes next door's words and nothing else",async(page,width,language)=>{
+    if(width!==360) return // The same code at every size.
+    await scene(page,{language,moves:dayDone})
+    await neighbor(page,language,'GYE',{hint:1})
+    const look=()=>page.evaluate(()=>[JSON.stringify([visit,hint]),lang,$('#desk').innerText,[...$('#hand').children].map(n=>n.className).join()])
+    for(const seat of [null,1]) {
+      if(seat!==null) await press(page,'judge',seat)
+      const [plan,,text,classes]=await look()
+      await press(page,'language')
+      const now=await look()
+      assert.deepEqual([now[0],now[1],now[3]],[plan,1-language,classes])
+      assert.notEqual(now[2],text)
+      assert.equal(/[\uac00-\ud7a3]/.test(now[2]),!language,now[2])
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'language')
+      await press(page,'language')
+      assert.deepEqual(await look(),[plan,language,text,classes])
+    }
+  }],
+  ['One hint: it opens and closes until the press, and another neighbor closes it',async(page,width,language)=>{
+    if(width!==360) return // The same code at every size.
+    await scene(page,{language,moves:dayDone})
+    await press(page,'visit')
+    const open=()=>page.evaluate(line=>$('#rail').textContent.includes(line),next.hint[language])
+    assert.equal(await open(),false)
+    await press(page,'hint'); assert.equal(await open(),true)
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.action),'hint')
+    await press(page,'hint'); assert.equal(await open(),false)
+    await press(page,'hint'); await press(page,'judge',-1); assert.equal(await open(),false)
+    await press(page,'visit'); assert.equal(await open(),false)
+    // Back on the result there is no hint left over either.
+    await press(page,'hint'); await press(page,'judge',0); await press(page,'leave')
+    assert.equal(await page.evaluate(()=>hint),0)
+  }],
+  ["Next door's screens ignore the first 0.4 seconds too",async(page,width,language)=>{
+    await scene(page,{language,moves:dayDone})
+    const seen=await page.evaluate(()=>{
+      let now=performance.now()+1000
+      performance.now=()=>now
+      const press=name=>{ const b=$(`#desk [data-action=${name}]`); b?.click(); return visit ? visit.pressed===null ? 'plan' : 'answer' : 'result' }
+      const seen=[]
+      // A press on the button of the screen before, then one on the new screen just before and just after the time.
+      for(const [name,then] of [['visit','judge'],['judge','visit'],['visit','judge'],['judge','leave'],['leave','visit']]) {
+        seen.push(press(name)); now+=399; seen.push(press(then)); now+=2
+      }
+      seen.push(press('visit'))
+      delete performance.now
+      visit=null
+      return seen
+    })
+    assert.deepEqual(seen,['plan','plan','answer','answer','plan','plan','answer','answer','result','result','plan'])
+  }],
+  ['Another neighbor brings another thing, and the first one is not from today',async(page,width,language)=>{
+    if(width!==360) return // The same code at every size.
+    await scene(page,{language,item:2,moves:dayDone,book:{items:[0,4]}})
+    let last=2
+    await click(page,'visit')
+    for(let n=0;n<12;n++) {
+      const item=await page.evaluate(()=>{ ready=0; const item=visit.item; $('[data-action=judge]').click(); ready=0; $('[data-action=visit]').click(); return item })
+      assert([0,2,4].includes(item)); assert.notEqual(item,last); last=item
+    }
+    // On the first day with one finished thing there is nothing else to bring.
+    await scene(page,{language,item:2,moves:dayDone})
+    await click(page,'visit')
+    assert.equal(await page.evaluate(()=>visit.item),2)
+  }],
+  ["On a phone on its side what comes of next door's plan is on the screen",async(page,width,language)=>{
+    if(width!==768) return
+    const size=page.viewportSize()
+    try {
+      for(const [w,height] of [[667,375],[740,360],[844,390]]) for(const marks of ['YYY','YYE']) {
+        await page.setViewportSize({width:w,height})
+        await scene(page,{language,moves:dayDone})
+        await neighbor(page,language,marks)
+        await page.evaluate(()=>scrollTo(0,1e6))
+        await click(page,'judge',2)
+        const [out,wide]=await page.evaluate(()=>[[...document.querySelectorAll('#play .bubble p,#rail button')].map(n=>n.getBoundingClientRect()).filter(r=>r.top<0||r.bottom>innerHeight).length,document.documentElement.scrollWidth-innerWidth])
+        assert.deepEqual([out,wide],[0,0],`${w} ${marks}: off the screen`)
+      }
+    } finally { await page.setViewportSize(size) }
+  }],
+  ["Nothing covers the shop sign at next door's plan",async(page,width,language)=>{
+    await scene(page,{language,moves:dayDone})
+    const covered=await page.evaluate(()=>{
+      const bad=[]
+      for(let item=0;item<ITEMS;item++) for(const pressed of [null,1]) {
+        visit={...nextDoorPlan([item],item),pressed}
+        render(null,false)
+        const s=$('#sign').getBoundingClientRect()
+        if([...document.querySelectorAll('header>*')].some(n=>{const b=n.getBoundingClientRect(); return b.right>s.left && b.left<s.right && b.bottom>s.top || b.left<0 || b.right>innerWidth || b.height>44})) bad.push(item)
+      }
+      visit=null
+      return bad
+    })
+    assert.deepEqual(covered,[])
+  }],
   ['A link has a picture and a description, and the tab an icon',()=>{
     const html=readFileSync(join(root,'index.html'),'utf8'), base='https://electronicguy97.github.io/they-said-theyd-buy-it/'
     for(const name of ['name="description"','property="og:title"','property="og:description"','property="og:url"','name="twitter:card"']) assert(new RegExp(`<meta ${name} content="[^"]{5,}">`).test(html),name)
@@ -1160,10 +1367,19 @@ const faults=[
     assert(/<link rel="icon" href="data:image\/png;base64,[^"]+">/.test(html),'No icon')
   }]
 ]
+// One finished day, and next door with exactly these three cards in the order of the topics.
+const dayDone=[['item',0],...[0,1,2].flatMap(()=>[['ask',0],['next',0]]),['decide',0],['answer',1],['next',0],['answer',2],['next',0]]
+const next=shared.nextDoorWords
+const neighbor=(page,language,marks,{decision=0,item=0,hint:help=0}={})=>{
+  const plan=rules.planList.find(p=>p.marks===marks && p.decision===decision)
+  const cards=[...marks].map((mark,topic)=>tellings(item,decision,topic,mark)[0])
+  return page.evaluate(([l,plan,help])=>{ lang=l; visit=plan; hint=help; ready=0; render(null,false) },[language,{item,decision,answer:plan.answer,cards,pressed:null},help])
+}
 // Put one exact day on the screen by replaying its moves.
 async function scene(page,{language=0,item=0,truth=0,night=[1,2,0],told=[],hard=[0,1,2],moves=[],book:kept={}}) {
   await page.evaluate(({language,item,truth,night,told,hard,moves,kept})=>{
     ready=0
+    visit=null
     localStorage.clear(); sessionStorage.clear()
     lang=language
     Object.assign(book,emptyBook(),{day:5},kept)
@@ -1225,7 +1441,7 @@ async function everyScreen(browser,width,language) {
     }
     return words
   }})
-  const result=await page.evaluate(({days,orders,language})=>{
+  const result=await page.evaluate(({days,orders,language,plans})=>{
     lang=language
     const problems=[]
     const top=[2,2,2]
@@ -1253,7 +1469,8 @@ async function everyScreen(browser,width,language) {
       }
       for(const [truth,queue,festival] of days) for(const level of [0,1]) for(let mask=0;mask<8;mask++) for(const first of [2,1]) {
         if(first===1 && mask) continue
-        const day={...deal(first,emptyBook()),stall:[[item,truth],[(item+1)%6,0],[(item+2)%6,0]],order:first===1?[1,2,0]:[0,1,2],queue,festival,
+        // From the third day on the result has one more button.
+        const day={...deal(first===1?1:3,emptyBook()),stall:[[item,truth],[(item+1)%6,0],[(item+2)%6,0]],order:first===1?[1,2,0]:[0,1,2],queue,festival,
           hard:level?[0,1,2]:[],wording:[level,level,level],swap:mask&1,told:level?[...Array(42).keys()]:[]}
         g=begin(day)
         book.gained=0
@@ -1277,6 +1494,17 @@ async function everyScreen(browser,width,language) {
           g=before
         }
       }
+      // Next door before the press and after each of the four.
+      for(const {decision,answer,cards} of plans.filter(plan=>plan.item===item)) for(const pressed of [null,-1,0,1,2]) {
+        states++
+        visit={item,decision,answer,cards,pressed}
+        const f=found[pressed===null?'plan':'judged']??={panel:new Set(),rail:new Set(),slot:[new Set(),new Set(),new Set()],id:'visit'}
+        f.panel.add(dialogue())
+        for(hint of pressed===null?[0,1]:[0]) f.rail.add(rail())
+        hint=0
+        for(const i of [0,1,2]) f.slot[i].add(cardSlot(i))
+      }
+      visit=null
       for(const f of Object.values(found)) {
         document.body.dataset.phase=f.id
         const tallest=(set,put,box)=>{
@@ -1309,7 +1537,7 @@ async function everyScreen(browser,width,language) {
       }
     }
     return {problems,states,screens}
-  },{days,orders,language})
+  },{days,orders,language,plans:everyPlan()})
   assert.deepEqual(result.problems.slice(0,12),[],`${width} ${['en','ko'][language]}: ${result.problems.length} problems\n${result.problems.slice(0,40).map(p=>p.join(' | ')).join('\n')}`)
   // The book, full and empty.
   for(const full of [true,false]) for(const n of [0,1,2]) {
@@ -1454,6 +1682,48 @@ async function playByKeyboard(browser) {
   console.log((browser.url?'Single file':'Folder')+': keyboard only, reload and language at every step, book')
 }
 
+// Next door's plan from the end of the third day, with keys only.
+async function visitByKeyboard(browser) {
+  const page=await open(browser,360,{reducedMotion:'reduce'})
+  await page.evaluate(()=>{
+    for(let day=1;day<4;day++) {
+      book.day=day; g=begin(deal(day,book))
+      for(let list;(list=actions(g)).length;) { advance(g,...list[0]); record(book,g) }
+    }
+    save('round'); render('#play button',false)
+  })
+  const on=()=>page.evaluate(()=>[document.activeElement.dataset.action??document.activeElement.id,document.activeElement.dataset.value??''].join(' ').trim())
+  const before=await page.evaluate(()=>JSON.stringify([{...localStorage},{...sessionStorage}]))
+  assert.equal(await on(),'replay')
+  await page.keyboard.press('Tab'); assert.equal(await on(),'visit')
+  await page.keyboard.press('Enter')
+  // Enter does nothing until the player has gone to a choice. The first Tab goes there.
+  for(const [tabs,want,press] of [[1,'judge -1','Enter'],[3,'judge 0','Space'],[5,'judge 2','Enter']]) {
+    await settled(page)
+    assert.equal(await on(),'play')
+    await page.keyboard.press('Enter')
+    assert.equal(await page.evaluate(()=>visit.pressed),null)
+    const way=[]
+    for(let n=0;n<tabs;n++) { await page.keyboard.press('Tab'); way.push(await on()); if(await on()==='hint') await page.keyboard.press('Space') }
+    assert.deepEqual(way,['judge -1','hint','judge 0','judge 1','judge 2'].slice(0,tabs))
+    assert.equal(await on(),want)
+    assert(await page.evaluate(()=>{const s=getComputedStyle(document.activeElement); return document.activeElement.matches(':focus-visible') && s.outlineStyle!=='none' && parseFloat(s.outlineWidth)>=3}),'No visible focus')
+    await page.keyboard.press(press)
+    assert.equal(await page.evaluate(()=>visit.pressed),Number(want.split(' ')[1]))
+    await settled(page)
+    assert.equal(await on(),'play')
+    await page.keyboard.press('Tab'); assert.equal(await on(),'visit')
+    if(tabs<5) await page.keyboard.press('Enter')
+  }
+  await page.keyboard.press('Tab'); assert.equal(await on(),'leave')
+  await page.keyboard.press('Enter')
+  assert.equal(await on(),'visit','The focus is back where it started')
+  assert.equal((await state(page)).g.phase,'end')
+  assert.equal(await page.evaluate(()=>JSON.stringify([{...localStorage},{...sessionStorage}])),before)
+  await page.context().close()
+  console.log((browser.url?'Single file':'Folder')+": next door's plan with keys only")
+}
+
 async function badStorage(browser) {
   const shaky=await open(browser,360,{reducedMotion:'reduce'})
   const name=await shaky.evaluate(()=>storageKey)
@@ -1574,7 +1844,7 @@ try {
   try {
     if(process.argv.includes('faults')) await faultChecks(browser)
     else if(process.argv.includes('screens')) await all([320,360,768,1200].flatMap(width=>[0,1].map(language=>everyScreen(browser,width,language))))
-    else await all([faultChecks(browser),...[playByKeyboard,badStorage,playByMouse,playByTouch].map(play=>play({url:builtUrl,newContext:o=>browser.newContext(o)})),...[320,360,768,1200].flatMap(width=>[0,1].map(language=>everyScreen(browser,width,language))),pictures(browser,360,1),pictures(browser,1200,0),playByKeyboard(browser),badStorage(browser),playByMouse(browser),playByTouch(browser)])
+    else await all([faultChecks(browser),...[playByKeyboard,visitByKeyboard,badStorage,playByMouse,playByTouch].map(play=>play({url:builtUrl,newContext:o=>browser.newContext(o)})),...[320,360,768,1200].flatMap(width=>[0,1].map(language=>everyScreen(browser,width,language))),pictures(browser,360,1),pictures(browser,1200,0),playByKeyboard(browser),visitByKeyboard(browser),badStorage(browser),playByMouse(browser),playByTouch(browser)])
     assert.deepEqual(errors,[])
   } finally {await browser.close()}
   console.log('All passed in',Math.round((Date.now()-started)/1000)+'s')

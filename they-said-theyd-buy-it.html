@@ -103,7 +103,7 @@ header {
   background:#f9a033;
   box-shadow:0 -3px #ab4429,0 3px #ab4429,3px 0 #ab4429,-3px 0 #ab4429;
 }
-[data-phase=night] #time:before,[data-phase=reply] #time:before,[data-phase=change] #time:before { background:#7b77bd;box-shadow:3px 2px var(--ink) }
+[data-phase=night] #time:before,[data-phase=reply] #time:before,[data-phase=change] #time:before,[data-phase=visit] #time:before { background:#7b77bd;box-shadow:3px 2px var(--ink) }
 #collection { display:flex; align-items:center; gap:4px }
 #collection>span {
   display:grid;
@@ -325,7 +325,22 @@ button.gold:focus-visible { box-shadow:inset 0 0 0 6px #027081 }
 .ending { color:#ffefc7; gap:24px }
 .ending div:nth-child(2) { flex:1 }
 .why { display:block; color:#ffba84; margin-top:6px; font-size:15px }
-.ending button { color:var(--ink) }
+.ending .go,#rail .row .go { color:var(--ink) }
+.after { display:grid; gap:12px; flex-shrink:0 }
+/* Next door's plan. Before the press its cards look like any customer's. */
+.visit { max-width:900px }
+.visit p { margin:0; color:#ffe3b8 }
+.visit .bubble { margin:8px 0 }
+.visit .bubble:before { display:none }
+[data-phase=visit] .key { translate:none }
+.visit .bubble p { color:inherit; font-size:17px }
+.visit .bubble p:first-child { font-size:20px }
+.needs { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#ffd47f; font-weight:bold }
+.needs button { flex-shrink:0; color:#fff1c9 }
+.needs .key { flex-shrink:0; border-radius:7px }
+#rail .row { flex:1 }
+[data-phase=visit] #rail strong { flex-shrink:1 }
+[data-phase=visit] .num { font:bold 14px "Trebuchet MS","Malgun Gothic",sans-serif; letter-spacing:0 }
 .scrap,.yes,.flight {
   display:block;
   position:absolute;
@@ -420,6 +435,9 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   .decide .choice { padding:10px }
   .card .small { right:6px; padding:3px 6px; font-size:12px }
   .item .pips { font-size:12px; white-space:nowrap }
+  [data-phase=visit] .num,[data-phase=visit] .status { font-size:12px }
+  [data-phase=visit] .card .num { left:9px }
+  [data-phase=visit] .status { right:3px; padding:1px 2px; transform:none }
 }
 @media(max-width:760px) {
   :root { font-size:15px }
@@ -478,6 +496,13 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   .mark .slots { gap:3px; font-size:14px }
   .slots>* { padding:0 2px }
   .ending button { font-size:13px }
+  .after { max-width:136px; gap:9px }
+  .visit .bubble p,.visit .bubble p:first-child { font-size:15px }
+  [data-phase=visit] #rail strong { font-size:14px }
+  [data-phase=visit] .card { flex-direction:column; align-items:flex-start; justify-content:center; gap:1px; min-height:0 }
+  [data-phase=visit] .words { flex:none }
+  [data-phase=visit] .status { position:absolute; top:2px; right:9px; max-width:none; line-height:1.1 }
+  [data-phase=visit] .gold { gap:5px; font-size:15px }
   .scrap,.yes { font-size:13px; top:max(19%,44px); padding:6px 9px }
   .scrap { left:calc(50% - 28cqh); width:100cqh; transform:rotate(-3deg) }
   dialog { padding:12px }
@@ -506,6 +531,11 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   /* Narrow enough to stand beside the shop sign. */
   [data-phase=end] #time { width:min-content; margin:0 auto -9px -3px; padding:2px 1px; font-size:10px; line-height:1.05; letter-spacing:-.02em; text-align:center; overflow-wrap:normal }
   :lang(ko) [data-phase=end] #time { width:46px; margin-bottom:0 }
+  /* Both buttons in one row under the stamp, or the cards leave a small screen. */
+  .ending div:nth-child(2) { grid-row:1 }
+  .after { grid-column:1/-1; max-width:none; grid-template-columns:auto 1fr }
+  .after button { padding:8px 5px }
+  .after .go:after { margin-left:6px }
   .row .choice { padding:9px 5px; font-size:14px }
   :lang(ko) .row .choice { font-size:13px }
   .choice:before { width:7px }
@@ -516,6 +546,14 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   #rail { min-height:38px; padding:4px 3px 6px }
   #play { padding:10px }
   #desk { padding-bottom:9px }
+  [data-phase=visit] #play { padding:8px 10px }
+  .visit b { margin-bottom:2px }
+  .visit p,.visit .bubble,.visit .bubble p,.visit .bubble p:first-child,.needs { font-size:14px; line-height:1.25 }
+  .visit .bubble { margin:5px 0; padding:6px 10px }
+  .needs button { padding:7px 8px; font-size:13px }
+  [data-phase=visit] .gold { font-size:14px }
+  #rail .row button { font-size:13px; padding:8px 4px }
+  #rail .row .go:after { width:7px; height:11px; margin-left:6px }
 }
 @media(max-height:670px) and (min-width:761px) {
   #scene { height:40svh }
@@ -528,6 +566,11 @@ nav [aria-current] { background:var(--sun); color:var(--ink) }
   h2 { font-size:17px }
   #collection,#language { padding:5px 4px }
   #collection>span { display:none }
+  [data-phase=end] #play { padding:8px 10px }
+  .ending { padding:0 4px; font-size:13px }
+  .after button { padding:6px 5px }
+  .visit p,.visit .bubble,.needs { font-size:13px }
+  [data-phase=visit] button.card { padding-right:26px }
   .week { grid-template-columns:1fr }
   .week li { display:grid; grid-template-columns:96px 1fr; column-gap:10px }
   .week li>:nth-child(2) { grid-row:1/3 }
@@ -2658,6 +2701,8 @@ let {lang, book, g, owed} = unpack(saved())
 // The name of the line that says what could be lost, or '' when all is well.
 let unsaved = ''
 let hint = 0
+// Next door's plan while the player looks at one. No save knows of it, and the finished day under it stays as it is.
+let visit = null
 let page = 0
 // Presses before this moment belong to the screen that has just gone.
 let ready = 0
@@ -2745,6 +2790,7 @@ function pips(id) {
 }
 
 function dialogue() {
+  if(visit) return visitPanel()
   const n = g.turn+1
   const owner = `<b>${label('you')}</b>`
   const guest = `<b>${label('customer')} ${n}</b>`
@@ -2796,15 +2842,61 @@ function dialogue() {
         `<span class="${i===g.decision?'inked':''}">${i===g.decision?t(p):''}</span>`).join('')}</span>` : t(stamps[result][0])
       return `<div class="ending"><div class="mark ${result}">${result==='piece'||full?`<b>${label('machine')}:</b>`:''}<span>${name}</span><small>${t(line)}</small></div>
         <div><strong>${t(items[g.item].endings[g.truth][g.decision])}</strong><small class="why">${t(why)}</small></div>
-        ${button('replay',label('replay'),'','go')}</div>`
+        <div class="after">${button('replay',label('replay'),'','go')}${g.day>2?button('visit',t(nextDoorWords.open),'','minor'):''}</div></div>`
     }
   }
+}
+
+const visitWords = ({topic,mark,fact,second}) => {
+  if(mark!=='G') return t(items[visit.item][second ? 'facts2' : 'facts'][fact])
+  const guess=nextDoorWords.guesses[visit.item][topic]
+  return t(typeof guess==='number' ? items[visit.item].quotes[topic][guess] : guess)
+}
+
+// What the press was, which card it should have been, and why.
+function judgement() {
+  const {decision,answer,cards,pressed} = visit
+  const {right,wrong,missed,fine,why} = nextDoorWords
+  const card=cards[pressed], key=cards.find(c=>c.topic===answer)
+  const what=!card ? 'pass' : card.mark==='G' ? 'guess' : 'heard'
+  const reason=t(key ? why[['','paid','next'][answer]][key.mark] : why.pass[decision])
+  if((card ? card.topic : -1)===answer) return [t(right[what]),reason]
+  return [t(wrong[what]),key ? t(missed).replace('{title}',t(nextDoorWords.cards[answer])) : t(fine),reason]
+}
+
+function visitPanel() {
+  const {item,decision,answer,pressed} = visit
+  const w=nextDoorWords
+  // Before the press this must not know the answer.
+  const said=pressed===null ? `${t(w.plans[decision])} ${t(w.aside)}` : judgement().map(line=>`<p>${line}</p>`).join('')
+  const pass=pressed===null ? button('judge',t(w.pass),-1,'minor')
+    : answer<0 ? `<span class="key"><button class="minor" disabled>${t(w.pass)}</button></span>` : ''
+  return `<div class="visit"><b>${t(w.title)}: ${t(items[item].item)}</b>
+    ${pressed===null?`<p>${label('machine')}: ${t(w.machine)}</p>`:''}
+    <div class="bubble">${said}</div>
+    <div class="needs"><span>${t(w.needs[decision])}</span>${pass}</div></div>`
+}
+
+function visitRail() {
+  const w=nextDoorWords
+  if(visit.pressed!==null) return `<div class="row">${button('visit',t(w.again),'','go')}${button('leave',t(w.leave),'','minor')}</div>`
+  return `<strong>${t(w.task)}</strong>${hint?`<span>${t(w.hint)}</span>`:''}${button('hint',label(hint?'hide':'hint'),'','small')}`
+}
+
+function visitSlot(i) {
+  const card=visit.cards[i], guess=visit.pressed!==null && card.mark==='G'
+  const inner=`<span class="num">${t(nextDoorWords.cards[card.topic])}</span>
+    <span class="words">${visitWords(card)}</span>`
+  if(visit.pressed===null) return button('judge',inner,i,'card fact')
+  const slot=`<div class="card ${guess?'gold':'fact'}">${inner}${guess?`<span class="status">${t(nextDoorWords.guess)}</span>`:''}</div>`
+  return card.topic===visit.answer ? `<div class="key">${slot}</div>` : slot
 }
 
 // A second answer that differs lies on top of the first until the player keeps one of them.
 const isOffered = i => g.phase==='heard' && i===g.turn && g.offer && g.offer.leading!==g.cards[i].leading
 
 function cardSlot(i) {
+  if(visit) return visitSlot(i)
   const c=isOffered(i) ? g.offer : g.cards[i]
   const number=`<span class="num">0${i+1}</span>`
   if(!c || g.phase==='choose' && i===g.turn) return `<div class="empty">${number}</div>`
@@ -2837,6 +2929,8 @@ function sceneEffect() {
 
 let walking
 function paint(offset=0, drop=0) {
+  // Next door's thing on an evening stall, beside the machine on its night off.
+  if(visit) return drawMarket({item:visit.item,decision:null,phase:'visit',answers:[]},timeslot.night,0,0,null)
   drawMarket(g,timeslot[g.phase],offset,drop,g.phase==='morning'?book.last:null)
 }
 
@@ -2849,6 +2943,7 @@ function missingHint() {
 }
 
 function rail() {
+  if(visit) return visitRail()
   const here = onlyLeading(g) ? null : hints[g.phase]
   const description=hint===3 ? answerHint() : hint ? here[hint-1] ? t(here[hint-1]) : missingHint() : ''
   const caption = g.phase==='morning' ? label('stall') : g.decision===null ? label('hand') : t(choices[g.decision])
@@ -2870,10 +2965,10 @@ function showCounts() {
 function render(focus, animate) {
   document.documentElement.lang=lang?'ko':'en'
   document.title=t(title)
-  document.body.dataset.phase=g.phase
+  document.body.dataset.phase=visit?'visit':g.phase
   $('#language').textContent=lang?'English':'한국어'
   $('#language').lang=lang?'en':'ko'
-  $('#time').textContent=t(times[timeslot[g.phase]])
+  $('#time').textContent=t(times[timeslot[visit?'night':g.phase]])
   $('#effect').innerHTML=sceneEffect()
   $('#play').innerHTML=dialogue()
   $('#rail').innerHTML=rail()
@@ -2883,7 +2978,7 @@ function render(focus, animate) {
   paint()
   if(focus) $(focus)?.focus({preventScroll:true})
   // On a phone on its side the player was down at the cards, and what comes next stands above them.
-  if(animate) for(const node of [$('#play'),...document.querySelectorAll('#play .go,#play .row')]) node.scrollIntoView({block:'nearest'})
+  if(animate) for(const node of [$('#play'),...document.querySelectorAll('#play .go,#play .row,#rail .row')]) node.scrollIntoView({block:'nearest'})
   if (!animate || motion.matches) return
   if(g.phase==='ask') {
     const start=performance.now()
@@ -3005,11 +3100,19 @@ document.addEventListener('click',e=>{
     return
   }
   if(action==='hint') {
-    hint=(hint+1)%4
+    hint=(hint+1)%(visit?2:4)
     render('[data-action=hint]',false)
     return
   }
   hint=0
+  if(['visit','judge','leave'].includes(action)) {
+    // None of this is a move in the day, so nothing is saved.
+    if(action==='judge') visit.pressed=value
+    else visit=action==='visit' ? nextDoorPlan(book.items,(visit ?? g).item) : null
+    settle()
+    render(visit?'#play':'[data-action=visit]',true)
+    return
+  }
   const oldCard=action==='answer' && value>=0 ? btn.getBoundingClientRect() : null
   if(action==='replay') {
     book.day++

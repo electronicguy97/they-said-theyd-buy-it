@@ -16,6 +16,8 @@ let {lang, book, g, owed} = unpack(saved())
 // The name of the line that says what could be lost, or '' when all is well.
 let unsaved = ''
 let hint = 0
+// Next door's plan while the player looks at one. No save knows of it, and the finished day under it stays as it is.
+let visit = null
 let page = 0
 // Presses before this moment belong to the screen that has just gone.
 let ready = 0
@@ -103,6 +105,7 @@ function pips(id) {
 }
 
 function dialogue() {
+  if(visit) return visitPanel()
   const n = g.turn+1
   const owner = `<b>${label('you')}</b>`
   const guest = `<b>${label('customer')} ${n}</b>`
@@ -154,15 +157,61 @@ function dialogue() {
         `<span class="${i===g.decision?'inked':''}">${i===g.decision?t(p):''}</span>`).join('')}</span>` : t(stamps[result][0])
       return `<div class="ending"><div class="mark ${result}">${result==='piece'||full?`<b>${label('machine')}:</b>`:''}<span>${name}</span><small>${t(line)}</small></div>
         <div><strong>${t(items[g.item].endings[g.truth][g.decision])}</strong><small class="why">${t(why)}</small></div>
-        ${button('replay',label('replay'),'','go')}</div>`
+        <div class="after">${button('replay',label('replay'),'','go')}${g.day>2?button('visit',t(nextDoorWords.open),'','minor'):''}</div></div>`
     }
   }
+}
+
+const visitWords = ({topic,mark,fact,second}) => {
+  if(mark!=='G') return t(items[visit.item][second ? 'facts2' : 'facts'][fact])
+  const guess=nextDoorWords.guesses[visit.item][topic]
+  return t(typeof guess==='number' ? items[visit.item].quotes[topic][guess] : guess)
+}
+
+// What the press was, which card it should have been, and why.
+function judgement() {
+  const {decision,answer,cards,pressed} = visit
+  const {right,wrong,missed,fine,why} = nextDoorWords
+  const card=cards[pressed], key=cards.find(c=>c.topic===answer)
+  const what=!card ? 'pass' : card.mark==='G' ? 'guess' : 'heard'
+  const reason=t(key ? why[['','paid','next'][answer]][key.mark] : why.pass[decision])
+  if((card ? card.topic : -1)===answer) return [t(right[what]),reason]
+  return [t(wrong[what]),key ? t(missed).replace('{title}',t(nextDoorWords.cards[answer])) : t(fine),reason]
+}
+
+function visitPanel() {
+  const {item,decision,answer,pressed} = visit
+  const w=nextDoorWords
+  // Before the press this must not know the answer.
+  const said=pressed===null ? `${t(w.plans[decision])} ${t(w.aside)}` : judgement().map(line=>`<p>${line}</p>`).join('')
+  const pass=pressed===null ? button('judge',t(w.pass),-1,'minor')
+    : answer<0 ? `<span class="key"><button class="minor" disabled>${t(w.pass)}</button></span>` : ''
+  return `<div class="visit"><b>${t(w.title)}: ${t(items[item].item)}</b>
+    ${pressed===null?`<p>${label('machine')}: ${t(w.machine)}</p>`:''}
+    <div class="bubble">${said}</div>
+    <div class="needs"><span>${t(w.needs[decision])}</span>${pass}</div></div>`
+}
+
+function visitRail() {
+  const w=nextDoorWords
+  if(visit.pressed!==null) return `<div class="row">${button('visit',t(w.again),'','go')}${button('leave',t(w.leave),'','minor')}</div>`
+  return `<strong>${t(w.task)}</strong>${hint?`<span>${t(w.hint)}</span>`:''}${button('hint',label(hint?'hide':'hint'),'','small')}`
+}
+
+function visitSlot(i) {
+  const card=visit.cards[i], guess=visit.pressed!==null && card.mark==='G'
+  const inner=`<span class="num">${t(nextDoorWords.cards[card.topic])}</span>
+    <span class="words">${visitWords(card)}</span>`
+  if(visit.pressed===null) return button('judge',inner,i,'card fact')
+  const slot=`<div class="card ${guess?'gold':'fact'}">${inner}${guess?`<span class="status">${t(nextDoorWords.guess)}</span>`:''}</div>`
+  return card.topic===visit.answer ? `<div class="key">${slot}</div>` : slot
 }
 
 // A second answer that differs lies on top of the first until the player keeps one of them.
 const isOffered = i => g.phase==='heard' && i===g.turn && g.offer && g.offer.leading!==g.cards[i].leading
 
 function cardSlot(i) {
+  if(visit) return visitSlot(i)
   const c=isOffered(i) ? g.offer : g.cards[i]
   const number=`<span class="num">0${i+1}</span>`
   if(!c || g.phase==='choose' && i===g.turn) return `<div class="empty">${number}</div>`
@@ -195,6 +244,8 @@ function sceneEffect() {
 
 let walking
 function paint(offset=0, drop=0) {
+  // Next door's thing on an evening stall, beside the machine on its night off.
+  if(visit) return drawMarket({item:visit.item,decision:null,phase:'visit',answers:[]},timeslot.night,0,0,null)
   drawMarket(g,timeslot[g.phase],offset,drop,g.phase==='morning'?book.last:null)
 }
 
@@ -207,6 +258,7 @@ function missingHint() {
 }
 
 function rail() {
+  if(visit) return visitRail()
   const here = onlyLeading(g) ? null : hints[g.phase]
   const description=hint===3 ? answerHint() : hint ? here[hint-1] ? t(here[hint-1]) : missingHint() : ''
   const caption = g.phase==='morning' ? label('stall') : g.decision===null ? label('hand') : t(choices[g.decision])
@@ -228,10 +280,10 @@ function showCounts() {
 function render(focus, animate) {
   document.documentElement.lang=lang?'ko':'en'
   document.title=t(title)
-  document.body.dataset.phase=g.phase
+  document.body.dataset.phase=visit?'visit':g.phase
   $('#language').textContent=lang?'English':'한국어'
   $('#language').lang=lang?'en':'ko'
-  $('#time').textContent=t(times[timeslot[g.phase]])
+  $('#time').textContent=t(times[timeslot[visit?'night':g.phase]])
   $('#effect').innerHTML=sceneEffect()
   $('#play').innerHTML=dialogue()
   $('#rail').innerHTML=rail()
@@ -241,7 +293,7 @@ function render(focus, animate) {
   paint()
   if(focus) $(focus)?.focus({preventScroll:true})
   // On a phone on its side the player was down at the cards, and what comes next stands above them.
-  if(animate) for(const node of [$('#play'),...document.querySelectorAll('#play .go,#play .row')]) node.scrollIntoView({block:'nearest'})
+  if(animate) for(const node of [$('#play'),...document.querySelectorAll('#play .go,#play .row,#rail .row')]) node.scrollIntoView({block:'nearest'})
   if (!animate || motion.matches) return
   if(g.phase==='ask') {
     const start=performance.now()
@@ -363,11 +415,19 @@ document.addEventListener('click',e=>{
     return
   }
   if(action==='hint') {
-    hint=(hint+1)%4
+    hint=(hint+1)%(visit?2:4)
     render('[data-action=hint]',false)
     return
   }
   hint=0
+  if(['visit','judge','leave'].includes(action)) {
+    // None of this is a move in the day, so nothing is saved.
+    if(action==='judge') visit.pressed=value
+    else visit=action==='visit' ? nextDoorPlan(book.items,(visit ?? g).item) : null
+    settle()
+    render(visit?'#play':'[data-action=visit]',true)
+    return
+  }
   const oldCard=action==='answer' && value>=0 ? btn.getBoundingClientRect() : null
   if(action==='replay') {
     book.day++
